@@ -1,80 +1,78 @@
 # Equipo 1 — CPU y planificación Round Robin
 
-## Integrantes
-- JOSE LEONARDO OLIVARES ARANDA
-- JONATHAN RODRIGUEZ IBARRA
-- JOSE FRANCISCO PEREZ
+## Alcance
 
-## Persona de contacto
-
-
-## Qué hace este módulo
-Simula la ejecución de procesos en CPU repartiendo el tiempo con **Round Robin**: toma el primer proceso de la cola de listos, lo ejecuta durante `min(quantum, tiempo restante)` y, si aún le queda tiempo, lo regresa al final de la cola. Si termina, queda `FINISHED` y no se reinserta.
-
-No crea ni destruye `Process` (los controla el registro de procesos, Equipo 3) y no administra memoria (Equipo 2).
+Este equipo implementa exclusivamente el planificador de CPU mediante **Round Robin**. No administra memoria ni crea, destruye o registra procesos.
 
 ## Archivos
-| Archivo | Contenido |
-| --- | --- |
-| `SchedulerRR.h / .cpp` | El planificador |
-| `tests/test_scheduler_rr.cpp` | Pruebas automáticas (41 verificaciones) |
-| `tests/demo_cpu.cpp` | Demo en consola, útil para capturas |
-| `tests/cpu_test_cases.json` | Casos de prueba documentados con su resultado esperado |
-| `../docs/evidencia/cpu/` | Salidas guardadas de pruebas y demos |
 
-## Cómo compilar y ejecutar
-Desde la **raíz del repositorio** (requiere que `common/Process.h` y `common/ProcessState.h` ya estén definidos):
+| Archivo | Responsabilidad |
+|---|---|
+| `SchedulerRR.h / SchedulerRR.cpp` | Cola READY, ejecución por quantum, cambios de estado y estadísticas |
+| `tests/test_scheduler_rr.cpp` | Pruebas automáticas sin librerías externas |
+| `tests/demo_cpu.cpp` | Demostración en consola |
+| `tests/cpu_test_cases.json` | Casos documentados |
+| `tests/support/common/` | Contrato mínimo provisional para probar CPU aislada |
+| `build_cpu.bat` | Compila y ejecuta las pruebas en Windows con g++ |
+
+## Compilar y probar en Windows
+
+Requiere tener `g++` disponible en el PATH (por ejemplo, mediante MinGW-w64 o MSYS2).
+
+Desde la raíz del repositorio:
+
+```powershell
+.\cpuuild_cpu.bat
+```
+
+También se puede compilar manualmente:
+
+```powershell
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpu/tests/support -I. cpu/SchedulerRR.cpp cpu/tests/test_scheduler_rr.cpp -o test_scheduler_rr.exe
+.	est_scheduler_rr.exe
+
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpu/tests/support -I. cpu/SchedulerRR.cpp cpu/tests/demo_cpu.cpp -o demo_cpu.exe
+.\demo_cpu.exe 2
+```
+
+En Linux:
 
 ```bash
-# Pruebas
-g++ -std=c++17 -I. cpu/SchedulerRR.cpp cpu/tests/test_scheduler_rr.cpp -o test_scheduler_rr
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpu/tests/support -I. cpu/SchedulerRR.cpp cpu/tests/test_scheduler_rr.cpp -o test_scheduler_rr
 ./test_scheduler_rr
-
-# Demo (el quantum es opcional, por defecto 2)
-g++ -std=c++17 -I. cpu/SchedulerRR.cpp cpu/tests/demo_cpu.cpp -o demo_cpu
-./demo_cpu 3
 ```
-En Windows (MSYS2/PowerShell) usa `test_scheduler_rr.exe` y `demo_cpu.exe`.
 
-## Interfaz
+## Integración con el resto del proyecto
+
+`SchedulerRR` utiliza únicamente los campos `pid`, `remainingTime` y `state` de `Process`, además del enum `ProcessState`.
+
+Los archivos `cpu/tests/support/common/Process.h` y `ProcessState.h` son **stubs de prueba** para que el Equipo 1 pueda compilar sin esperar a que el Equipo 3 complete `common/`. No se deben copiar encima de `common/` ni usar como contrato definitivo.
+
+Cuando el Equipo 3 entregue sus archivos reales en `common/`, la compilación integrada debe usar esos headers reales y retirar `-Icpu/tests/support` de la orden de compilación. La interfaz pública de `SchedulerRR` no necesita cambiar si se respeta el contrato indicado.
+
+## Interfaz principal
+
 ```cpp
-SchedulerRR(int quantum);              // quantum <= 0 lanza std::invalid_argument
-bool     addReady(Process* p);         // false si es nullptr, duplicado o sin tiempo restante
-Process* runNextSlice();               // un turno; nullptr si la cola esta vacia
-bool     hasReady() const;
-void     printReadyQueue() const;
+SchedulerRR(int quantum);
+bool addReady(Process* p);
+Process* runNextSlice();
+bool hasReady() const;
+int readyCount() const;
 ```
-Extras: `readyCount()`, `setQuantum()`, `getQuantum()`, `currentTick()`, `lastEvent()`, `finishedProcesses()`, `statsOf(pid)`, `setStateChangeCallback(...)` y variantes `print*(std::ostream&)`.
 
-**Modalidad acordada para `runNextSlice`:** devuelve el proceso ya actualizado, y los detalles del turno (tiempos, si terminó) quedan en `lastEvent()`. La lógica no imprime nada; la presentación está en las funciones `print*`.
+El quantum debe ser mayor que cero. `addReady` rechaza punteros nulos, procesos sin tiempo restante y PID que ya estén en la cola. `runNextSlice` ejecuta un turno y devuelve el proceso actualizado; devuelve `nullptr` si la cola está vacía.
 
-**Aviso al registro de procesos:** con `setStateChangeCallback` el planificador avisa cada cambio de estado (`NEW→READY→RUNNING→READY/FINISHED`). El registro (Equipo 3) puede engancharse ahí sin que CPU dependa de él.
+## Funcionamiento
 
-## Algoritmo y decisiones de diseño
-1. `addReady`: marca `READY`, lo agrega al final de la cola y registra su llegada.
-2. `runNextSlice`: saca el primero, lo marca `RUNNING`, consume `min(quantum, restante)` y avanza el reloj.
-3. Todos los que siguen en la cola suman ese tiempo a su **tiempo de espera**; el que corrió suma a su **tiempo de ejecución**.
-4. Si `restante == 0` pasa a `FINISHED`, se guarda en la lista de terminados y **no** se reinserta. Si no, pasa a `READY` y va al final.
+1. `addReady` cambia el proceso a `READY` y lo coloca al final de la cola.
+2. `runNextSlice` extrae el primer proceso y lo cambia a `RUNNING`.
+3. Ejecuta `min(quantum, remainingTime)` unidades de tiempo.
+4. Los procesos que permanecen en READY acumulan ese intervalo como tiempo de espera.
+5. Si el proceso termina, pasa a `FINISHED`; de lo contrario, vuelve al final de READY.
+6. El planificador registra tiempo de espera, ejecución, llegada y finalización por PID.
 
-Decisiones:
-- La cola es un `std::deque<Process*>` interno. La guía recomienda usar la lista enlazada del Equipo 3; cuando publiquen `LinkedList`, solo hay que cambiar el contenedor privado `ready_`, la interfaz pública no cambia.
-- La cola guarda punteros y **no los libera**.
-- Las estadísticas (espera, ejecución, tiempo de término) las lleva el planificador por `pid`, así que solo depende de `pid`, `remainingTime` y `state` del contrato común.
-- Un `Process` ya presente en la cola no se puede agregar otra vez.
-- `BLOCKED` no se usa: no hay eventos de bloqueo en este módulo.
+La cola almacena punteros no propietarios: el módulo no libera memoria ni destruye procesos.
 
-## Pruebas
-Cubren los casos mínimos de la guía:
-- P1=5, P2=3, P3=7 con quantum=2: alternancia y orden de reingreso.
-- Duración 1 con quantum 3: termina en un turno.
-- Quantum=1: alternan cada unidad.
-- Cola vacía: no falla.
-- Proceso que termina: no se reinserta.
+## Pruebas cubiertas
 
-Además: entradas inválidas, quantum mayor que todas las duraciones, avisos de cambio de estado y proceso que llega con la CPU ya en marcha.
-
-Resultado más reciente: `41/41 verificaciones correctas` (ver `docs/evidencia/cpu/resultado_pruebas.txt`).
-
-## Pendiente
-- Integrar con la lista enlazada y el registro de procesos del Equipo 3.
-- Integrar con el módulo de memoria (Equipo 2) en la fase de integración.
+Las pruebas comprueban alternancia, quantum 1, quantum mayor que la duración, finalización dentro del quantum, cola vacía, entradas inválidas, cambios de estado y llegada tardía de procesos.
