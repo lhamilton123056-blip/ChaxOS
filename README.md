@@ -75,7 +75,7 @@ mkdir build && cd build
 cmake ..
 cmake --build .
 ```
-
+git add .
 Mientras `main.cpp` esté vacío, el proyecto no va a enlazar. Cada equipo puede compilar y probar su módulo por separado con los archivos de su carpeta `tests/`.
 
 ## Plan de entregas

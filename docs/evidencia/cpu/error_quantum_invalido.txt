@@ -1,0 +1,1 @@
+El quantum debe ser un entero mayor que 0

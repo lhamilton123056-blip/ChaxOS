@@ -1,0 +1,15 @@
+=== Round Robin ===
+Quantum=100  Reloj=0
+Cola READY (3): P1(resta 5) -> P2(resta 3) -> P3(resta 7)
+
+[t=0-5] CPU: P1 ejecuto 5 (quantum 100), resta 0 -> FINISHED
+Cola READY (2): P2(resta 3) -> P3(resta 7)
+[t=5-8] CPU: P2 ejecuto 3 (quantum 100), resta 0 -> FINISHED
+Cola READY (1): P3(resta 7)
+[t=8-15] CPU: P3 ejecuto 7 (quantum 100), resta 0 -> FINISHED
+Cola READY (0): [vacia]
+
+Terminados (3):
+  P1: termino en t=5, espera=0, ejecucion=5
+  P2: termino en t=8, espera=5, ejecucion=3
+  P3: termino en t=15, espera=8, ejecucion=7
