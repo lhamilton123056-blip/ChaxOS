@@ -1,1 +1,17 @@
-{}
+{
+  "config": {
+    "ramBytes": 256,
+    "pageSize": 64,
+    "swapCapacity": 4
+  },
+  "operaciones": [
+    { "accion": "alloc", "pid": 1, "bytes": 150 },
+    { "accion": "alloc", "pid": 2, "bytes": 128 },
+    { "accion": "access", "pid": 1, "page": 0 },
+    { "accion": "estado" },
+    { "accion": "alloc", "pid": 3, "bytes": 512 },
+    { "accion": "free", "pid": 1 },
+    { "accion": "free", "pid": 2 },
+    { "accion": "mapa" }
+  ]
+}
