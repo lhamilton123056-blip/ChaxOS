@@ -207,10 +207,6 @@ void MemoryManager::liberarProceso(int pid) {
     std::cout << "[FREE] Memoria y swap liberados para PID " << pid << "\n";
 }
 
-void MemoryManager::liberarProceso(int pid) {
-    liberarProceso(pid);
-}
-
 bool MemoryManager::isResident(int pid, int pageNumber) const {
     auto itProc = pageTables_.find(pid);
     if (itProc == pageTables_.end()) return false;
