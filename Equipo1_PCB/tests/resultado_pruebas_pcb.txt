@@ -1,0 +1,39 @@
+== Archivos de muestra del profe ==
+[OK]   PCBInput.json de muestra se lee
+[OK]   campos: chrome.app, 20 MB, prioridad 3, 12 ticks
+[OK]   PCBProcessing.json de muestra (con '...') se lee
+[OK]   pid 2, ppid 1, WAITING, bloques 0,1,2
+[OK]   escribir y volver a leer PCBProcessing da lo mismo
+[OK]   MMUInput tiene los campos del profe
+[OK]   MMUInput de muestra: mismas claves que las que escribimos
+== Entradas invalidas ==
+[OK]   JSON roto se rechaza
+[OK]   ticksRequired 0 se rechaza
+[OK]   PCBInput con status distinto de NEW se rechaza
+[OK]   falta requiredMemoryMB se rechaza
+[OK]   archivo roto no crea proceso y se aparta (.error)
+== Pasos 4-5: admision y archivo para la MMU ==
+[OK]   PID 2, PPID 1, estado NEW
+[OK]   archivo de entrada consumido y archivo de control creado
+[OK]   MMUInput escrito en Asignacion
+[OK]   tick 1 sin READY: CPU ociosa
+== Round Robin (quantum 2) con MMU simulada ==
+[OK]   orden de CPU: A A B B A B (quantum 2, sin mirar prioridad)
+[OK]   dos notificaciones de terminados con PID y nombre
+[OK]   paso 14: ambos eliminados del registro y de Ejecucion
+== Un solo tick por proceso a la vez, y borrado un tick despues ==
+[OK]   al terminar: estado TERMINATED y archivo todavia existe
+[OK]   el archivo dice TERMINATED y ticksRemaining 0
+[OK]   un tick despues se elimina el archivo y el proceso
+[OK]   la MMU libero toda la memoria (16 frames libres)
+== Memoria insuficiente: WAITING / Memory Pending ==
+[OK]   segundo proceso queda WAITING con 'Memory Pending'
+[OK]   el WAITING no esta en la cola de listos
+[OK]   cuando el primero termina, el segundo corre y termina tambien
+== ZOMBIE (ticks = 0 sin TERMINATED, lo marca la MMU) ==
+[OK]   PCB detecta el ZOMBIE, lo recoge y notifica
+[OK]   y al tick siguiente lo elimina
+== Cambios no permitidos de la MMU ==
+[OK]   RUNNING->NEW escrito en el archivo se ignora
+
+Resultado: 29 OK, 0 FAIL

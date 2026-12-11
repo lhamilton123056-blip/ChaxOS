@@ -1,0 +1,14 @@
+{
+    "name": "chrome.app",
+
+    "requiredMemoryMB": 20,
+ 
+    "priority": 3,
+
+    "ticksRequired": 12,
+	
+	"status": "NEW"
+
+}
+
+

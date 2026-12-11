@@ -1,0 +1,14 @@
+{
+   "pid": 2,
+   "ppid": 1,
+
+   "name": "chrome.app",
+
+   "priority": 3,
+
+   "ticksRemaining": 12,
+
+   "requiredMemoryMB": 20,
+
+   "status": "NEW"
+}

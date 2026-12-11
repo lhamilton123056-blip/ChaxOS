@@ -1,0 +1,5 @@
+ProcessName,Priority,RequiredMemoryMB,RequiredDiskMB,TicksRequired,InstallPath,CreateTick
+chrome.app,3,20,150,12,/apps,0
+firefox.app,2,25,120,10,/apps,3
+spotify.app,4,10,50,6,/apps,5
+discord.app,5,15,70,8,/apps,10
