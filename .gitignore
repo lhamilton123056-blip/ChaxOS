@@ -7,3 +7,8 @@ bin/
 .vscode/
 .idea/
 .vs/
+test_lista
+test_pcb
+ejemplo
+sim/
+test_tmp/
