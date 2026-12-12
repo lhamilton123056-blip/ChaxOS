@@ -1,11 +1,37 @@
-[1] P1=5, P2=3, P3=7, quantum=2
-[2] duracion 1, quantum 3: termina en un turno
-[3] quantum=1: alternan cada unidad
-[4] cola vacia: no falla
-[5] proceso terminado no vuelve a READY
-[6] entradas invalidas
-[7] quantum mayor que todas las duraciones: se vuelve FCFS
-[8] aviso de cambios de estado
-[9] proceso que llega con la CPU ya en marcha
+== P1=5, P2=3, P3=7, quantum=2 ==
+[OK]   alternancia y orden de reingreso
+[OK]   orden de termino: P2, P1, P3
+[OK]   total de ticks = 5 + 3 + 7
+[OK]   la cola queda vacia
+== Duracion 1 con quantum 3 ==
+[OK]   termina en su primer tick sin gastar el quantum
+[OK]   endTick(finished) -> FINISHED y no se reinserta
+== Quantum 1 ==
+[OK]   alternan cada tick
+== Quantum mayor que todas las duraciones (se comporta como FCFS) ==
+[OK]   cada proceso corre completo y en orden
+== Cola vacia ==
+[OK]   dispatch devuelve 0 (CPU ociosa) y no falla
+[OK]   endTick sin nadie en CPU es IDLE
+[OK]   remove de un PID desconocido devuelve false
+== Conserva la CPU y fin de quantum ==
+[OK]   primer despacho: P1, es cambio de proceso
+[OK]   endTick 1 -> CONTINUE
+[OK]   sigue P1 y ya no es 'switched'
+[OK]   tercer tick: sigue P1
+[OK]   endTick 3 -> QUANTUM_EXPIRED
+[OK]   P1 quedo al final de la cola: [2, 1]
+[OK]   sigue P2 con quantum completo
+== PIDs que ya no estan READY se descartan ==
+[OK]   salta a P3 y descarta P1 y P2
+== Entradas invalidas ==
+[OK]   quantum 0 lanza invalid_argument
+[OK]   PID 0 o negativo no se admite
+[OK]   admit nuevo = true, duplicado = false
+[OK]   el que esta corriendo no se vuelve a admitir
+== remove / releaseCpu ==
+[OK]   remove de uno en cola
+[OK]   remove del que corre libera la CPU sin reinsertarlo
+[OK]   releaseCpu deja la CPU libre y sin quantum
 
-41/41 verificaciones correctas
+Resultado: 26 OK, 0 FAIL

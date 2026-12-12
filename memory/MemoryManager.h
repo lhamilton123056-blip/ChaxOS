@@ -3,6 +3,8 @@
 
 #include <cstddef>
 #include <deque>
+#include <iostream>
+#include <ostream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -42,6 +44,14 @@ class MemoryManager {
 public:
     explicit MemoryManager(const MemoryConfig& cfg);
 
+    // Salida de los mensajes ([ALLOC], [FREE], [SWAP]...). Por defecto std::cout; nullptr = silencio.
+    void setOutput(std::ostream* out);
+
+    // Consultas usadas por la MMU (ver memory/Mmu.h)
+    std::size_t totalFrames() const { return numFrames_; }
+    std::size_t freeFrames() const;
+    std::vector<int> framesOf(int pid) const;   // marcos (RAM) que ocupa el proceso, ascendentes
+
     // Paso 3: redondeo hacia arriba de bytes a paginas
     std::size_t calcularPaginas(std::size_t bytesSolicitados) const;
     std::size_t calcularDesperdicioInterno(std::size_t bytesSolicitados) const;
@@ -58,6 +68,8 @@ public:
 
 private:
     MemoryConfig config_;
+    std::ostream* out_ = &std::cout;
+    std::ostream null_{nullptr};               // descarta mensajes cuando setOutput(nullptr)
     std::size_t numFrames_ = 0;
     std::vector<Frame> frames_;
     std::vector<SwapSlot> swap_;

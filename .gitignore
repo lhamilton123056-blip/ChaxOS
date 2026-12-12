@@ -1,14 +1,22 @@
+# Compilacion
 build/
 bin/
 *.o
 *.obj
 *.exe
 *.out
+/chaxos
+/test_*
+
+# Editores
 .vscode/
 .idea/
 .vs/
-test_lista
-test_pcb
-ejemplo
-sim/
+
+# Carpetas que el simulador genera en cada corrida (simulacion/Archivos/ SI se versiona: ahi va el CSV)
+simulacion/Almacenamiento/
+simulacion/Ejecucion/
+simulacion/Asignacion/
 test_tmp/
+sim/
+ejemplo

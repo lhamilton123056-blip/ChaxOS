@@ -46,3 +46,31 @@ Verifican asignación con cálculo de páginas y desperdicio interno, reemplazo 
 
 ### Pruebas en JSON (memory/tests/test_memory_manager_json.cpp + memory/tests/memory_test_cases.json)
 Ejecutan secuencias configurables de operaciones (alloc, access, free, estado, mapa) y validan los trazos de RAM y swap en consola.
+
+## Integración con el flujo del profesor (versión 1.0)
+
+Además de `MemoryManager`, la carpeta tiene ahora la **MMU** del flujo general: `Mmu.h/.cpp`. La MMU habla con el PCB solo por archivos JSON (carpetas Asignación y Ejecución) y usa `MemoryManager` para asignar marcos con First Fit.
+
+### Qué hace la MMU en cada tick (`Mmu::step`)
+1. **Pasos 11 y 13.** Si un proceso de Ejecución está `TERMINATED` o `ZOMBIE`, libera su memoria de inmediato. Si tiene `ticksRemaining = 0` y no está terminado ni es `NEW`, lo marca `ZOMBIE` y libera sus recursos.
+2. **Pasos 6 y 7.** Lee `Asignacion/*.mmu.json`, intenta asignar `ceil(requiredMemoryMB / frameMB)` marcos, **borra** el archivo de Asignación y escribe en Ejecución `READY` + `memoryAssignedBlocks` (números de marco). Sin marcos suficientes: `WAITING` con `statusDescription = "Memory Pending"`.
+3. **Paso 12.** Reintenta a los procesos `WAITING` (primero el de menor PID).
+
+Casos límite: un proceso de 0 MB queda `READY` sin marcos; uno que pide más que toda la RAM queda `WAITING` con una descripción que lo indica (el simulador detecta que nunca va a caber y termina avisando); un archivo de Asignación ilegible se aparta como `.error`; una petición de un PID que ya no existe se descarta.
+
+Parámetros: `ramMB` y `frameMB` (por defecto 64 y 4, es decir 16 marcos). `Mmu` lanza `std::invalid_argument` si `frameMB < 1` o `ramMB < frameMB`.
+
+### Cambios que se hicieron en `MemoryManager`
+- Se agregaron `totalFrames()`, `freeFrames()`, `framesOf(pid)` y `setOutput()` (los mensajes `[ALLOC]`, `[FREE]`... van a donde diga la MMU; por defecto `std::cout`, así que sus pruebas se ven igual).
+- **El swapping queda apagado en el flujo** (`swapCapacity = 0`): el profe pide `WAITING` por falta de memoria. Ver [docs/politica_reemplazo.md](../docs/politica_reemplazo.md). El código de swapping FIFO sigue intacto y probado por sus pruebas.
+
+### Pruebas nuevas de la MMU
+```bash
+make test_memory && ./test_memory        # 32 verificaciones: MemoryManager (First Fit, swap) y Mmu (protocolo por archivos)
+make test_memory_manager test_memory_manager_json && ./test_memory_manager && ./test_memory_manager_json   # las pruebas del equipo
+```
+Resultados en `docs/evidencia/memory/`.
+
+### Pendiente (del equipo)
+- Limitación del swapping: con RAM **y** swap llenos a la vez, `accessPage()` no puede traer una página de vuelta (necesita un slot libre para desalojar otra antes de liberar el suyo). No afecta al flujo actual.
+- Los mensajes `[ALLOC]` muestran el desperdicio interno en bytes; podrían mostrarse en MB.

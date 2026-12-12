@@ -1,0 +1,2 @@
+--quantum debe ser un entero >= 1 (recibido "0")
+codigo de salida: 1

@@ -1,0 +1,14 @@
+ChaxOS | Round Robin quantum=3 | RAM 32 MB (marcos de 4 MB) | disco 1000 MB (bloques de 40 MB)
+
+
+===== Resumen =====
+Apps instaladas por el Sistema de Archivos: 4
+Ticks simulados: 38
+Orden de CPU por tick (0 = ociosa):
+0 2 2 2 2 2 2 4 4 4 2 2 2 4 4 4 2 2 2 3 3 3 3 3 3 3 3 3 3 5 5 5 5 5 5 5 5 0
+Procesos terminados:
+  tick 16: PID 4 (spotify.app) TERMINATED
+  tick 19: PID 2 (chrome.app) TERMINATED
+  tick 29: PID 3 (firefox.app) TERMINATED
+  tick 37: PID 5 (discord.app) TERMINATED
+Memoria al final: 8/8 marcos libres

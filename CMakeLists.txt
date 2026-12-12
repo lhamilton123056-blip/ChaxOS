@@ -3,14 +3,33 @@ project(ChaxOS CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-include_directories(${CMAKE_SOURCE_DIR})
+include_directories(common cpu process memory filesystem ${CMAKE_SOURCE_DIR})
 
-# Módulos de cada subequipo (sin main ni tests)
-file(GLOB MODULE_SOURCES
-    common/*.cpp
-    process/*.cpp
-    cpu/*.cpp
-    memory/*.cpp)
+# Código de cada módulo (sin main ni pruebas)
+set(COMMON_SRC common/MiniJson.cpp common/PcbFiles.cpp common/PidQueue.cpp)
+set(CPU_SRC    cpu/RoundRobin.cpp)
+set(PROC_SRC   process/LinkedList.cpp process/ProcessRegistry.cpp process/Pcb.cpp)
+set(MEM_SRC    memory/MemoryManager.cpp memory/Mmu.cpp)
+set(FS_SRC     filesystem/FileSystem.cpp)
+set(SIM_SRC    Simulator.cpp)
 
-add_executable(chaxos main.cpp ${MODULE_SOURCES})
+add_executable(chaxos main.cpp ${COMMON_SRC} ${CPU_SRC} ${PROC_SRC} ${MEM_SRC} ${FS_SRC} ${SIM_SRC})
+
+# Pruebas: cmake --build . && ctest --output-on-failure   (se ejecutan desde la raíz del repo)
+enable_testing()
+function(chaxos_test name source)
+    add_executable(${name} ${source} ${ARGN})
+    add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endfunction()
+
+chaxos_test(test_lista        process/tests/test_lista.cpp        ${COMMON_SRC} ${PROC_SRC} ${CPU_SRC})
+chaxos_test(test_pcb          process/tests/test_pcb.cpp          ${COMMON_SRC} ${PROC_SRC} ${CPU_SRC})
+target_include_directories(test_pcb PRIVATE process/tests/stubs)
+chaxos_test(test_round_robin  cpu/tests/test_round_robin.cpp      ${COMMON_SRC} ${CPU_SRC})
+chaxos_test(test_memory       memory/tests/test_memory.cpp        ${COMMON_SRC} ${MEM_SRC})
+chaxos_test(test_memory_manager      memory/tests/test_memory_manager.cpp      memory/MemoryManager.cpp)
+chaxos_test(test_memory_manager_json memory/tests/test_memory_manager_json.cpp memory/MemoryManager.cpp)
+chaxos_test(test_filesystem   filesystem/tests/test_filesystem.cpp ${COMMON_SRC} ${FS_SRC})
+chaxos_test(test_integration  tests/test_integration.cpp          ${COMMON_SRC} ${CPU_SRC} ${PROC_SRC} ${MEM_SRC} ${FS_SRC} ${SIM_SRC})

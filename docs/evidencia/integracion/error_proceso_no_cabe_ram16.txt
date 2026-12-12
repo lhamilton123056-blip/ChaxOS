@@ -1,0 +1,15 @@
+ChaxOS | Round Robin quantum=3 | RAM 16 MB (marcos de 4 MB) | disco 1000 MB (bloques de 40 MB)
+
+
+===== Resumen =====
+Apps instaladas por el Sistema de Archivos: 4
+Ticks simulados: 21
+Orden de CPU por tick (0 = ociosa):
+0 0 0 0 0 0 4 4 4 4 4 4 5 5 5 5 5 5 5 5 0
+Procesos terminados:
+  tick 12: PID 4 (spotify.app) TERMINATED
+  tick 20: PID 5 (discord.app) TERMINATED
+Memoria al final: 4/4 marcos libres
+
+ATENCION: quedaron procesos esperando memoria que nunca se va a liberar (piden mas RAM de la que existe).
+codigo de salida: 2

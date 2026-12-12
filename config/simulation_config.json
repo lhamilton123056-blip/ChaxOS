@@ -1,1 +1,9 @@
-{}
+{
+  "quantum": 3,
+  "ramMB": 64,
+  "frameMB": 4,
+  "diskMB": 1000,
+  "blockMB": 40,
+  "maxTicks": 500,
+  "root": "simulacion"
+}

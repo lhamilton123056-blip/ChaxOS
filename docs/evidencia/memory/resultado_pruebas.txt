@@ -1,0 +1,42 @@
+== MemoryManager: marcos y First Fit ==
+[OK]   RAM de 16 con paginas de 4 = 4 marcos, todos libres
+[OK]   redondeo hacia arriba: 5 bytes = 2 paginas
+[OK]   A (8 bytes = 2 marcos) usa los primeros: 0 y 1
+[OK]   B (8 bytes) usa 2 y 3
+[OK]   liberar A deja los marcos 0 y 1 libres
+[OK]   First Fit: C (4 bytes) toma el primer hueco, el marco 0
+[OK]   sin swap y sin marcos libres, asignar falla sin corromper
+[OK]   0 bytes no se asigna
+== MemoryManager: swapping FIFO (opcional, apagado en el flujo del profe) ==
+[OK]   P1 llena la RAM
+[OK]   P2 cabe gracias al swap (desaloja las paginas mas viejas)
+[OK]   las paginas de P1 salieron de RAM
+[OK]   accessPage trae una pagina de vuelta (swap in)
+== Mmu: argumentos invalidos ==
+[OK]   frameMB 0 lanza invalid_argument
+[OK]   RAM menor que un marco lanza invalid_argument
+== Mmu: pasos 6 y 7 (asignar, borrar Asignacion, escribir READY) ==
+[OK]   pasa de NEW a READY
+[OK]   memoryAssignedBlocks = marcos 0,1,2
+[OK]   la MMU borra el archivo de Asignacion
+[OK]   quedan 1 de 4 marcos libres
+== Mmu: memoria insuficiente -> WAITING (Memory Pending) y reintento (paso 12) ==
+[OK]   A queda READY
+[OK]   B queda WAITING con 'Memory Pending'
+[OK]   tambien se borro el archivo de Asignacion de B
+[OK]   sigue esperando mientras no haya memoria
+[OK]   paso 13: TERMINATED libera su memoria de inmediato
+[OK]   B recibe los marcos que A dejo libres (First Fit: 0 y 1)
+[OK]   A libero 3 marcos y B tomo 2: quedan 2 libres
+== Mmu: paso 11 (ticks = 0 sin TERMINATED -> ZOMBIE) ==
+[OK]   la MMU lo marca ZOMBIE
+[OK]   y libera su memoria
+== Mmu: casos limite ==
+[OK]   proceso de 0 MB: READY sin marcos
+[OK]   proceso mayor que toda la RAM: WAITING y se avisa
+[OK]   archivo ilegible en Asignacion se aparta como .error
+[OK]   solicitud de un PID que ya no existe se descarta
+== Mmu: bitacora ==
+[OK]   escribe lo que hizo
+
+Resultado: 32 OK, 0 FAIL

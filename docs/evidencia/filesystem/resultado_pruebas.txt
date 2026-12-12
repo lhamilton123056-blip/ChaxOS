@@ -1,0 +1,59 @@
+== Pasos 1-2: instalar desde el CSV ==
+[OK]   lee el CSV
+[OK]   instala las 4 apps sin errores
+[OK]   inodos consecutivos desde 101
+[OK]   bloques por app: 150 MB/40 = 4, 120/40 = 3, 50/40 = 2, 70/40 = 2
+[OK]   chrome usa los primeros bloques 0..3 y firefox los siguientes
+[OK]   11 bloques ocupados de 25
+[OK]   crea la carpeta de la ruta y el inodo dentro
+[OK]   el inodo es JSON valido
+[OK]   campos de la muestra del profe (chrome.app, /apps/chrome.app, 20 MB, 150 MB, prio 3, 12 ticks, rwx)
+[OK]   lleva las fechas de creacion y ultimo acceso
+[OK]   las claves salen en el orden de la muestra
+[OK]   incluye todas las claves de data/muestras_profe/SistemaArchivos.json
+[OK]   nada se manda a Ejecucion todavia
+== Paso 3: mandar a Ejecucion segun CreateTick ==
+[OK]   en el tick 0 solo sale chrome
+[OK]   es un PCBInput valido que el PCB acepta (status NEW)
+[OK]   con name, memoria, prioridad y ticks del CSV
+[OK]   no se vuelve a mandar
+[OK]   en el tick 3 sale firefox (y solo el)
+[OK]   si se salta de golpe al tick 100 salen las que faltan
+[OK]   el archivo de Almacenamiento permanece
+[OK]   el inodo actualiza lastAccessDate pero conserva creationDate
+== Eliminar ==
+[OK]   remove de una app existente
+[OK]   libera sus bloques
+[OK]   borra su carpeta de Almacenamiento
+[OK]   ya no esta en la lista y no se manda
+[OK]   remove de algo que no existe devuelve false
+== Filas invalidas: se rechazan sin detener al resto ==
+[OK]   el CSV se lee
+[OK]   solo se instalan las 2 filas buenas
+[OK]   se reportan los 6 rechazos
+[OK]   InstallPath sin '/' inicial y con '/' final se normaliza
+[OK]   nombre con '..' no escapa de Almacenamiento
+== Disco lleno ==
+[OK]   a.app ocupa 4 de 5 bloques; b.app (4) ya no cabe
+[OK]   el rechazo menciona disco lleno
+[OK]   c.app (1 bloque) si cabe en lo que sobra
+[OK]   el rechazo no deja bloques reservados de mas
+[OK]   tras eliminar a.app, el espacio vuelve a estar libre
+== Formato del CSV ==
+[OK]   fin de linea de Windows (CRLF)
+[OK]   las columnas se buscan por nombre, no por posicion
+[OK]   espacios alrededor de los valores
+[OK]   encabezado con BOM (UTF-8 de Excel)
+[OK]   faltan columnas obligatorias: no instala y explica
+[OK]   CSV vacio
+[OK]   CSV inexistente
+[OK]   CSV con encabezado y sin filas: 0 apps y no es error
+== Mismo nombre en dos rutas ==
+[OK]   rutas distintas conviven; la ruta repetida se rechaza
+[OK]   no se pisan los PCBInput en Ejecucion
+== Nombres alternativos de la muestra del profe (firefox) ==
+[OK]   PCBInput acepta processName / memoryRequiredMB
+== Bitacora ==
+[OK]   informa instalacion y envio
+
+Resultado: 48 OK, 0 FAIL

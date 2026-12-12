@@ -1,4 +1,5 @@
 #include "MemoryManager.h"
+#include <algorithm>
 #include <iostream>
 
 MemoryManager::MemoryManager(const MemoryConfig& cfg)
@@ -15,6 +16,20 @@ MemoryManager::MemoryManager(const MemoryConfig& cfg)
         frames_[i].pageNumber = -1;
     }
     swap_.resize(config_.swapCapacity);
+}
+
+void MemoryManager::setOutput(std::ostream* out) { out_ = out ? out : &null_; }
+
+std::size_t MemoryManager::freeFrames() const {
+    std::size_t n = 0;
+    for (const auto& f : frames_) if (f.libre) ++n;
+    return n;
+}
+
+std::vector<int> MemoryManager::framesOf(int pid) const {
+    std::vector<int> ids;
+    for (const auto& f : frames_) if (!f.libre && f.pid == pid) ids.push_back(f.id);
+    return ids;   // ya en orden ascendente de marco
 }
 
 std::size_t MemoryManager::calcularPaginas(std::size_t bytesSolicitados) const {
@@ -91,7 +106,7 @@ bool MemoryManager::desalojarPaginaFIFO() {
         frames_[frameVictima].pageNumber = -1;
     }
 
-    std::cout << "[SWAP OUT] Pagina " << victima.pageNumber
+    *out_ << "[SWAP OUT] Pagina " << victima.pageNumber
               << " del PID " << victima.pid
               << " movida al slot de swap " << slotLibre << "\n";
     return true;
@@ -112,7 +127,7 @@ bool MemoryManager::cargarPaginaEnRam(int pid, int pageNumber, bool desdeSwap) {
     PageEntry& entrada = pageTables_[pid][pageNumber];
 
     if (desdeSwap && entrada.enSwap && entrada.swapSlot >= 0) {
-        std::cout << "[SWAP IN] Restaurando pagina " << pageNumber
+        *out_ << "[SWAP IN] Restaurando pagina " << pageNumber
                   << " del PID " << pid
                   << " desde slot de swap " << entrada.swapSlot << "\n";
         swap_[entrada.swapSlot].ocupado = false;
@@ -149,7 +164,7 @@ bool MemoryManager::allocateProcess(int pid, std::size_t bytesSolicitados) {
     }
 
     if (paginasNecesarias > libresRam + libresSwap) {
-        std::cout << "[ERROR] Capacidad insuficiente (RAM + Swap) para PID " << pid << "\n";
+        *out_ << "[ERROR] Capacidad insuficiente (RAM + Swap) para PID " << pid << "\n";
         return false;
     }
 
@@ -160,7 +175,7 @@ bool MemoryManager::allocateProcess(int pid, std::size_t bytesSolicitados) {
         }
     }
 
-    std::cout << "[ALLOC] PID " << pid << " asignado (" << paginasNecesarias
+    *out_ << "[ALLOC] PID " << pid << " asignado (" << paginasNecesarias
               << " paginas, desperdicio interno: "
               << calcularDesperdicioInterno(bytesSolicitados) << " bytes)\n";
     return true;
@@ -204,7 +219,7 @@ void MemoryManager::liberarProceso(int pid) {
     }
 
     pageTables_.erase(pid);
-    std::cout << "[FREE] Memoria y swap liberados para PID " << pid << "\n";
+    *out_ << "[FREE] Memoria y swap liberados para PID " << pid << "\n";
 }
 
 bool MemoryManager::isResident(int pid, int pageNumber) const {
@@ -228,29 +243,29 @@ void MemoryManager::consultarEstado() const {
         if (s.ocupado) ++enSwap;
     }
 
-    std::cout << "[ESTADO] RAM: " << ocupados << "/" << numFrames_
+    *out_ << "[ESTADO] RAM: " << ocupados << "/" << numFrames_
               << " frames ocupados | Swap: " << enSwap << "/" << swap_.size()
               << " slots ocupados\n";
 }
 
 void MemoryManager::printMemoryMap() const {
-    std::cout << "=== Mapa de RAM (First Fit) ===\n";
+    *out_ << "=== Mapa de RAM (First Fit) ===\n";
     for (const auto& f : frames_) {
-        std::cout << "Frame " << f.id << ": ";
+        *out_ << "Frame " << f.id << ": ";
         if (f.libre) {
-            std::cout << "LIBRE\n";
+            *out_ << "LIBRE\n";
         } else {
-            std::cout << "OCUPADO (PID=" << f.pid << ", Pag=" << f.pageNumber << ")\n";
+            *out_ << "OCUPADO (PID=" << f.pid << ", Pag=" << f.pageNumber << ")\n";
         }
     }
 
-    std::cout << "=== Area de Swap ===\n";
+    *out_ << "=== Area de Swap ===\n";
     for (std::size_t i = 0; i < swap_.size(); ++i) {
-        std::cout << "Slot " << i << ": ";
+        *out_ << "Slot " << i << ": ";
         if (!swap_[i].ocupado) {
-            std::cout << "LIBRE\n";
+            *out_ << "LIBRE\n";
         } else {
-            std::cout << "OCUPADO (PID=" << swap_[i].pid << ", Pag=" << swap_[i].pageNumber << ")\n";
+            *out_ << "OCUPADO (PID=" << swap_[i].pid << ", Pag=" << swap_[i].pageNumber << ")\n";
         }
     }
 }

@@ -1,0 +1,41 @@
+== CSV del profe, quantum 3, RAM 64 MB ==
+[OK]   la simulacion termina bien
+[OK]   instala las 4 apps
+[OK]   orden de CPU por tick (identico al del equipo de procesos con sus simulaciones)
+[OK]   38 ticks
+[OK]   terminan en orden spotify, chrome, firefox, discord
+[OK]   ticks de terminacion 22, 25, 32, 37
+[OK]   la CPU trabajo exactamente 12 + 10 + 6 + 8 = 36 ticks
+[OK]   se libera toda la memoria
+[OK]   paso 14: Ejecucion y Asignacion quedan vacias
+[OK]   los archivos de Almacenamiento permanecen (4 inodos)
+[OK]   la carpeta Archivos no se toca
+== La prioridad no cambia nada en Round Robin ==
+[OK]   mismo orden con prioridades totalmente distintas
+== Quantum configurable ==
+[OK]   quantum 1: todos terminan y la CPU trabaja 36 ticks
+[OK]   quantum 2: todos terminan y la CPU trabaja 36 ticks
+[OK]   quantum 5: todos terminan y la CPU trabaja 36 ticks
+[OK]   quantum 100: todos terminan y la CPU trabaja 36 ticks
+[OK]   quantum 1: A y B se alternan cada tick
+== Memoria: WAITING hasta que otro libere ==
+[OK]   el segundo espera a que el primero libere la RAM y despues termina
+[OK]   nunca corren juntos: Grande termina antes de que Otro use la CPU
+== Procesos que nunca caben ==
+[OK]   se detecta que la espera nunca termina y no cuelga
+[OK]   uno enorme no impide que el chico termine, pero la simulacion avisa
+== Disco y CSV con errores ==
+[OK]   B no cabe en disco: se rechaza y el resto corre
+[OK]   fila mala se reporta y no detiene la simulacion
+[OK]   CSV sin procesos termina enseguida
+[OK]   sin CSV: error claro y no arranca
+== Parametros invalidos y tope de ticks ==
+[OK]   quantum 0 se rechaza
+[OK]   marco mayor que la RAM se rechaza
+[OK]   maxTicks corta la simulacion y lo informa
+== Se puede repetir sin basura de la corrida anterior ==
+[OK]   dos corridas seguidas dan lo mismo
+== Bitacora ==
+[OK]   muestra el paso de cada modulo
+
+Resultado: 30 OK, 0 FAIL
