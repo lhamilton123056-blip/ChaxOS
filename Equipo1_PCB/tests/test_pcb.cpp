@@ -1,4 +1,8 @@
-// Pruebas del PCB: formato JSON del profe, flujo de 14 pasos y Round Robin.
+// test_pcb.cpp - Pruebas del PCB: formato JSON del profe, flujo de 14 pasos y Round Robin.
+// Compilar y correr con:  make test
+//
+// Cada PROBAR(descripcion, condicion) imprime [OK] o [FAIL]. Las pruebas crean carpetas
+// temporales en "test_tmp" y la borran al final.
 #include <filesystem>
 #include <iostream>
 #include "Pcb.h"
@@ -6,139 +10,248 @@
 #include "StubMmu.h"
 
 namespace fs = std::filesystem;
-static int passed = 0, failed = 0;
-#define CHECK(desc, cond) do { if (cond) { ++passed; std::cout << "[OK]   " << desc << "\n"; } \
-    else { ++failed; std::cout << "[FAIL] " << desc << "\n"; } } while (0)
-using V = std::vector<int>;
 
-static const std::string T = "test_tmp";
+static int buenas = 0;
+static int malas = 0;
 
-struct Env {
-    PcbConfig cfg;
-    Env(const std::string& n, int quantum, int totalMB = 64) : mmuMB(totalMB) {
-        fs::remove_all(T + "/" + n);
-        cfg.executionDir = T + "/" + n + "/Ejecucion";
-        cfg.allocationDir = T + "/" + n + "/Asignacion";
-        cfg.quantum = quantum;
-        fs::create_directories(cfg.executionDir);
+#define PROBAR(descripcion, condicion) \
+    do { \
+        if (condicion) { ++buenas; std::cout << "[OK]   " << descripcion << "\n"; } \
+        else           { ++malas;  std::cout << "[FAIL] " << descripcion << "\n"; } \
+    } while (0)
+
+typedef std::vector<int> Lista;
+
+static const std::string CARPETA_PRUEBAS = "test_tmp";
+
+// Un "ambiente" de prueba: sus propias carpetas Ejecucion y Asignacion, limpias.
+struct Ambiente {
+    ConfigPcb config;
+
+    Ambiente(const std::string& nombre, int quantum) {
+        fs::remove_all(CARPETA_PRUEBAS + "/" + nombre);
+        config.carpetaEjecucion = CARPETA_PRUEBAS + "/" + nombre + "/Ejecucion";
+        config.carpetaAsignacion = CARPETA_PRUEBAS + "/" + nombre + "/Asignacion";
+        config.quantum = quantum;
+        fs::create_directories(config.carpetaEjecucion);
     }
-    void drop(const std::string& name, int prio, int mem, int ticks, const std::string& status = "NEW") {
-        JsonWriter w;
-        w.add("name", name).add("requiredMemoryMB", mem).add("priority", prio).add("ticksRequired", ticks).add("status", status);
-        writeTextFile(cfg.executionDir + "/" + name + ".json", w.str());
+
+    // Deja un PCBInput.json en Ejecucion (como lo haria el Sistema de Archivos)
+    void dejarProceso(const std::string& nombre, int prioridad, int memoria, int ticks,
+                      const std::string& status = "NEW") {
+        EscritorJson w;
+        w.agregar("name", nombre);
+        w.agregar("requiredMemoryMB", memoria);
+        w.agregar("priority", prioridad);
+        w.agregar("ticksRequired", ticks);
+        w.agregar("status", status);
+        escribirArchivo(config.carpetaEjecucion + "/" + nombre + ".json", w.texto());
     }
-    int mmuMB;
 };
 
-static std::string slurp(const std::string& p) { std::string s; readTextFile(p, s); return s; }
+// Lee un archivo completo como texto
+static std::string leerTodo(const std::string& ruta) {
+    std::string s;
+    leerArchivo(ruta, s);
+    return s;
+}
+
+// Toma una parte de una lista: desde la posicion "desde" hasta "hasta" (sin incluir "hasta")
+static Lista parte(const Lista& v, std::size_t desde, std::size_t hasta) {
+    return Lista(v.begin() + desde, v.begin() + hasta);
+}
 
 int main() {
     std::cout << "== Archivos de muestra del profe ==\n";
-    { FlatJson j; std::string e; ProcessSpec s;
-      CHECK("PCBInput.json de muestra se lee", parseFlatJson(slurp("data/muestras_profe/PCBInput.json"), j, e) && parsePcbInput(j, s, e));
-      CHECK("campos: chrome.app, 20 MB, prioridad 3, 12 ticks",
-            s.name == "chrome.app" && s.requiredMemoryMB == 20 && s.priority == 3 && s.ticksRequired == 12);
-      Process p;
-      CHECK("PCBProcessing.json de muestra (con '...') se lee",
-            parseFlatJson(slurp("data/muestras_profe/PCBProcessing.json"), j, e) && parsePcbProcessing(j, p, e));
-      CHECK("pid 2, ppid 1, WAITING, bloques 0,1,2",
-            p.pid == 2 && p.ppid == 1 && p.state == ProcessState::WAITING && p.memoryAssignedBlocks == V({0, 1, 2}));
-      Process q = p; q.memoryAssignedBlocks = {4, 5}; q.state = ProcessState::READY; q.statusDescription = "";
-      FlatJson j2; Process r;
-      CHECK("escribir y volver a leer PCBProcessing da lo mismo",
-            parseFlatJson(toPcbProcessingJson(q), j2, e) && parsePcbProcessing(j2, r, e) &&
-            r.pid == 2 && r.state == ProcessState::READY && r.memoryAssignedBlocks == V({4, 5}) && r.ticksRemaining == 12);
-      FlatJson j3;
-      parseFlatJson(toMmuInputJson(q), j3, e);
-      CHECK("MMUInput tiene los campos del profe",
-            j3.has("pid") && j3.has("ppid") && j3.has("name") && j3.has("priority") &&
-            j3.has("ticksRemaining") && j3.has("requiredMemoryMB") && j3.has("status"));
-      FlatJson jm; parseFlatJson(slurp("data/muestras_profe/MMUInput.json"), jm, e);
-      CHECK("MMUInput de muestra: mismas claves que las que escribimos",
-            jm.numbers.size() == j3.numbers.size() && jm.strings.size() == j3.strings.size()); }
+    {
+        JsonPlano json;
+        std::string error;
+        DatosEntrada entrada;
+        PROBAR("PCBInput.json de muestra se lee",
+               leerJsonPlano(leerTodo("data/muestras_profe/PCBInput.json"), json, error) &&
+               leerPcbInput(json, entrada, error));
+        PROBAR("campos: chrome.app, 20 MB, prioridad 3, 12 ticks",
+               entrada.nombre == "chrome.app" && entrada.memoriaMB == 20 &&
+               entrada.prioridad == 3 && entrada.ticksRequeridos == 12);
+
+        Proceso p;
+        PROBAR("PCBProcessing.json de muestra (con '...') se lee",
+               leerJsonPlano(leerTodo("data/muestras_profe/PCBProcessing.json"), json, error) &&
+               leerPcbProcessing(json, p, error));
+        PROBAR("pid 2, ppid 1, ESPERANDO, bloques 0,1,2",
+               p.pid == 2 && p.ppid == 1 && p.estado == Estado::ESPERANDO && p.bloques == Lista({0, 1, 2}));
+
+        Proceso q = p;
+        q.bloques = Lista({4, 5});
+        q.estado = Estado::LISTO;
+        q.descripcion = "";
+        JsonPlano json2;
+        Proceso leido;
+        PROBAR("escribir y volver a leer PCBProcessing da lo mismo",
+               leerJsonPlano(crearJsonProcessing(q), json2, error) &&
+               leerPcbProcessing(json2, leido, error) &&
+               leido.pid == 2 && leido.estado == Estado::LISTO &&
+               leido.bloques == Lista({4, 5}) && leido.ticksRestantes == 12);
+
+        JsonPlano json3;
+        leerJsonPlano(crearJsonMmu(q), json3, error);
+        PROBAR("MMUInput tiene los campos del profe",
+               json3.tiene("pid") && json3.tiene("ppid") && json3.tiene("name") &&
+               json3.tiene("priority") && json3.tiene("ticksRemaining") &&
+               json3.tiene("requiredMemoryMB") && json3.tiene("status"));
+
+        JsonPlano muestra;
+        leerJsonPlano(leerTodo("data/muestras_profe/MMUInput.json"), muestra, error);
+        PROBAR("MMUInput de muestra: mismas claves que las que escribimos",
+               muestra.numeros.size() == json3.numeros.size() && muestra.textos.size() == json3.textos.size());
+    }
 
     std::cout << "== Entradas invalidas ==\n";
-    { FlatJson j; std::string e; ProcessSpec s;
-      CHECK("JSON roto se rechaza", !parseFlatJson("{ \"name\": ", j, e));
-      parseFlatJson("{\"name\":\"x\",\"requiredMemoryMB\":5,\"ticksRequired\":0,\"status\":\"NEW\"}", j, e);
-      CHECK("ticksRequired 0 se rechaza", !parsePcbInput(j, s, e));
-      parseFlatJson("{\"name\":\"x\",\"requiredMemoryMB\":5,\"ticksRequired\":3,\"status\":\"READY\"}", j, e);
-      CHECK("PCBInput con status distinto de NEW se rechaza", !parsePcbInput(j, s, e));
-      parseFlatJson("{\"name\":\"x\",\"ticksRequired\":3,\"status\":\"NEW\"}", j, e);
-      CHECK("falta requiredMemoryMB se rechaza", !parsePcbInput(j, s, e));
-      Env env("malo", 2); writeTextFile(env.cfg.executionDir + "/roto.json", "{ no es json");
-      PcbManager pcb(env.cfg); pcb.tick();
-      CHECK("archivo roto no crea proceso y se aparta (.error)",
-            pcb.registry().empty() && fs::exists(env.cfg.executionDir + "/roto.json.error")); }
+    {
+        JsonPlano json;
+        std::string error;
+        DatosEntrada entrada;
+        PROBAR("JSON roto se rechaza", !leerJsonPlano("{ \"name\": ", json, error));
+
+        leerJsonPlano("{\"name\":\"x\",\"requiredMemoryMB\":5,\"ticksRequired\":0,\"status\":\"NEW\"}", json, error);
+        PROBAR("ticksRequired 0 se rechaza", !leerPcbInput(json, entrada, error));
+
+        leerJsonPlano("{\"name\":\"x\",\"requiredMemoryMB\":5,\"ticksRequired\":3,\"status\":\"READY\"}", json, error);
+        PROBAR("PCBInput con status distinto de NEW se rechaza", !leerPcbInput(json, entrada, error));
+
+        leerJsonPlano("{\"name\":\"x\",\"ticksRequired\":3,\"status\":\"NEW\"}", json, error);
+        PROBAR("falta requiredMemoryMB se rechaza", !leerPcbInput(json, entrada, error));
+
+        Ambiente amb("malo", 2);
+        escribirArchivo(amb.config.carpetaEjecucion + "/roto.json", "{ no es json");
+        GestorPcb pcb(amb.config);
+        pcb.tick();
+        PROBAR("archivo roto no crea proceso y se aparta (.error)",
+               pcb.registro().estaVacio() && fs::exists(amb.config.carpetaEjecucion + "/roto.json.error"));
+    }
 
     std::cout << "== Pasos 4-5: admision y archivo para la MMU ==\n";
-    { Env env("admision", 2); env.drop("chrome.app", 3, 20, 3);
-      PcbManager pcb(env.cfg); pcb.tick();
-      const Process* p = pcb.registry().findByPid(2);
-      CHECK("PID 2, PPID 1, estado NEW", p && p->ppid == 1 && p->state == ProcessState::NEW);
-      CHECK("archivo de entrada consumido y archivo de control creado",
-            !fs::exists(env.cfg.executionDir + "/chrome.app.json") && fs::exists(env.cfg.executionDir + "/2_chrome.app.json"));
-      CHECK("MMUInput escrito en Asignacion", fs::exists(env.cfg.allocationDir + "/2_chrome.app.mmu.json"));
-      CHECK("tick 1 sin READY: CPU ociosa", pcb.runTrace() == V({0})); }
+    {
+        Ambiente amb("admision", 2);
+        amb.dejarProceso("chrome.app", 3, 20, 3);
+        GestorPcb pcb(amb.config);
+        pcb.tick();
+        const Proceso* p = pcb.registro().buscar(2);
+        PROBAR("PID 2, PPID 1, estado NUEVO", p != nullptr && p->ppid == 1 && p->estado == Estado::NUEVO);
+        PROBAR("archivo de entrada consumido y archivo de control creado",
+               !fs::exists(amb.config.carpetaEjecucion + "/chrome.app.json") &&
+               fs::exists(amb.config.carpetaEjecucion + "/2_chrome.app.json"));
+        PROBAR("MMUInput escrito en Asignacion", fs::exists(amb.config.carpetaAsignacion + "/2_chrome.app.mmu.json"));
+        PROBAR("tick 1 sin LISTOS: CPU ociosa", pcb.historialCpu() == Lista({0}));
+    }
 
     std::cout << "== Round Robin (quantum 2) con MMU simulada ==\n";
-    { Env env("rr", 2); env.drop("A", 1, 8, 3); env.drop("B", 9, 8, 3);   // prioridades distintas: no deben influir
-      PcbManager pcb(env.cfg); StubMmu mmu(env.cfg.executionDir, env.cfg.allocationDir);
-      for (int i = 0; i < 12; ++i) { pcb.tick(); mmu.step(); }
-      CHECK("orden de CPU: A A B B A B (quantum 2, sin mirar prioridad)",
-            pcb.runTrace().size() >= 7 && V(pcb.runTrace().begin() + 1, pcb.runTrace().begin() + 7) == V({2, 2, 3, 3, 2, 3}));
-      CHECK("dos notificaciones de terminados con PID y nombre",
-            pcb.notifications().size() == 2 && pcb.notifications()[0].name == "A" && pcb.notifications()[0].pid == 2);
-      CHECK("paso 14: ambos eliminados del registro y de Ejecucion",
-            pcb.registry().empty() && !fs::exists(env.cfg.executionDir + "/2_A.json")); }
+    {
+        Ambiente amb("rr", 2);
+        amb.dejarProceso("A", 1, 8, 3);
+        amb.dejarProceso("B", 9, 8, 3);   // prioridades distintas: no deben influir
+        GestorPcb pcb(amb.config);
+        MmuSimulada mmu(amb.config.carpetaEjecucion, amb.config.carpetaAsignacion);
+        for (int i = 0; i < 12; ++i) {
+            pcb.tick();
+            mmu.paso();
+        }
+        PROBAR("orden de CPU: A A B B A B (quantum 2, sin mirar prioridad)",
+               pcb.historialCpu().size() >= 7 && parte(pcb.historialCpu(), 1, 7) == Lista({2, 2, 3, 3, 2, 3}));
+        PROBAR("dos notificaciones de terminados con PID y nombre",
+               pcb.notificaciones().size() == 2 && pcb.notificaciones()[0].nombre == "A" &&
+               pcb.notificaciones()[0].pid == 2);
+        PROBAR("paso 14: ambos eliminados del registro y de Ejecucion",
+               pcb.registro().estaVacio() && !fs::exists(amb.config.carpetaEjecucion + "/2_A.json"));
+    }
 
-    std::cout << "== Un solo tick por proceso a la vez, y borrado un tick despues ==\n";
-    { Env env("borrado", 4); env.drop("X", 1, 4, 1);
-      PcbManager pcb(env.cfg); StubMmu mmu(env.cfg.executionDir, env.cfg.allocationDir);
-      pcb.tick(); mmu.step(); pcb.tick();                  // tick 2: corre y termina
-      CHECK("al terminar: estado TERMINATED y archivo todavia existe",
-            pcb.registry().findByPid(2) && pcb.registry().findByPid(2)->state == ProcessState::TERMINATED &&
-            fs::exists(env.cfg.executionDir + "/2_X.json"));
-      CHECK("el archivo dice TERMINATED y ticksRemaining 0",
-            slurp(env.cfg.executionDir + "/2_X.json").find("\"TERMINATED\"") != std::string::npos);
-      mmu.step(); pcb.tick();                              // tick 3: se elimina
-      CHECK("un tick despues se elimina el archivo y el proceso", !fs::exists(env.cfg.executionDir + "/2_X.json") && pcb.registry().empty());
-      CHECK("la MMU libero toda la memoria (16 frames libres)", (mmu.step(), mmu.freeFrames() == 16)); }
+    std::cout << "== Borrado un tick despues de terminar ==\n";
+    {
+        Ambiente amb("borrado", 4);
+        amb.dejarProceso("X", 1, 4, 1);
+        GestorPcb pcb(amb.config);
+        MmuSimulada mmu(amb.config.carpetaEjecucion, amb.config.carpetaAsignacion);
+        pcb.tick();
+        mmu.paso();
+        pcb.tick();   // tick 2: corre y termina
+        PROBAR("al terminar: estado TERMINADO y el archivo todavia existe",
+               pcb.registro().buscar(2) != nullptr && pcb.registro().buscar(2)->estado == Estado::TERMINADO &&
+               fs::exists(amb.config.carpetaEjecucion + "/2_X.json"));
+        PROBAR("el archivo dice TERMINATED",
+               leerTodo(amb.config.carpetaEjecucion + "/2_X.json").find("\"TERMINATED\"") != std::string::npos);
+        mmu.paso();
+        pcb.tick();   // tick 3: se elimina
+        PROBAR("un tick despues se elimina el archivo y el proceso",
+               !fs::exists(amb.config.carpetaEjecucion + "/2_X.json") && pcb.registro().estaVacio());
+        mmu.paso();
+        PROBAR("la MMU libero toda la memoria (16 frames libres)", mmu.framesLibres() == 16);
+    }
 
-    std::cout << "== Memoria insuficiente: WAITING / Memory Pending ==\n";
-    { Env env("waiting", 2); env.drop("Grande", 1, 40, 2); env.drop("Otro", 1, 40, 2);
-      PcbManager pcb(env.cfg); StubMmu mmu(env.cfg.executionDir, env.cfg.allocationDir, 64, 4);
-      pcb.tick(); mmu.step(); pcb.tick();
-      const Process* o = pcb.registry().findByPid(3);
-      CHECK("segundo proceso queda WAITING con 'Memory Pending'",
-            o && o->state == ProcessState::WAITING && o->statusDescription == "Memory Pending");
-      CHECK("el WAITING no esta en la cola de listos", pcb.readySnapshot().empty() || pcb.readySnapshot() == V());
-      for (int i = 0; i < 10; ++i) { mmu.step(); pcb.tick(); }
-      CHECK("cuando el primero termina, el segundo corre y termina tambien", pcb.notifications().size() == 2); }
+    std::cout << "== Memoria insuficiente: ESPERANDO / Memory Pending ==\n";
+    {
+        Ambiente amb("waiting", 2);
+        amb.dejarProceso("Grande", 1, 40, 2);
+        amb.dejarProceso("Otro", 1, 40, 2);
+        GestorPcb pcb(amb.config);
+        MmuSimulada mmu(amb.config.carpetaEjecucion, amb.config.carpetaAsignacion, 64, 4);
+        pcb.tick();
+        mmu.paso();
+        pcb.tick();
+        const Proceso* otro = pcb.registro().buscar(3);
+        PROBAR("segundo proceso queda ESPERANDO con 'Memory Pending'",
+               otro != nullptr && otro->estado == Estado::ESPERANDO && otro->descripcion == "Memory Pending");
+        PROBAR("el que espera no esta en la cola de listos", pcb.colaListos().empty());
+        for (int i = 0; i < 10; ++i) {
+            mmu.paso();
+            pcb.tick();
+        }
+        PROBAR("cuando el primero termina, el segundo corre y termina tambien", pcb.notificaciones().size() == 2);
+    }
 
     std::cout << "== ZOMBIE (ticks = 0 sin TERMINATED, lo marca la MMU) ==\n";
-    { Env env("zombie", 3); env.drop("Z", 1, 8, 5);
-      PcbManager pcb(env.cfg); StubMmu mmu(env.cfg.executionDir, env.cfg.allocationDir);
-      pcb.tick(); mmu.step(); pcb.tick();
-      Process z = *pcb.registry().findByPid(2); z.ticksRemaining = 0; z.state = ProcessState::ZOMBIE;
-      writeTextFile(env.cfg.executionDir + "/2_Z.json", toPcbProcessingJson(z));   // lo que haria la MMU
-      pcb.tick();
-      CHECK("PCB detecta el ZOMBIE, lo recoge y notifica",
-            pcb.registry().findByPid(2) && pcb.registry().findByPid(2)->state == ProcessState::TERMINATED &&
-            !pcb.notifications().empty());
-      mmu.step(); pcb.tick();
-      CHECK("y al tick siguiente lo elimina", pcb.registry().empty()); }
+    {
+        Ambiente amb("zombie", 3);
+        amb.dejarProceso("Z", 1, 8, 5);
+        GestorPcb pcb(amb.config);
+        MmuSimulada mmu(amb.config.carpetaEjecucion, amb.config.carpetaAsignacion);
+        pcb.tick();
+        mmu.paso();
+        pcb.tick();
+
+        // Hacemos lo que haria la MMU: escribir el proceso como ZOMBIE con 0 ticks
+        Proceso z = *pcb.registro().buscar(2);
+        z.ticksRestantes = 0;
+        z.estado = Estado::ZOMBIE;
+        escribirArchivo(amb.config.carpetaEjecucion + "/2_Z.json", crearJsonProcessing(z));
+        pcb.tick();
+        PROBAR("PCB detecta el ZOMBIE, lo recoge y notifica",
+               pcb.registro().buscar(2) != nullptr && pcb.registro().buscar(2)->estado == Estado::TERMINADO &&
+               !pcb.notificaciones().empty());
+        mmu.paso();
+        pcb.tick();
+        PROBAR("y al tick siguiente lo elimina", pcb.registro().estaVacio());
+    }
 
     std::cout << "== Cambios no permitidos de la MMU ==\n";
-    { Env env("ilegal", 3); env.drop("W", 1, 8, 5);
-      PcbManager pcb(env.cfg); StubMmu mmu(env.cfg.executionDir, env.cfg.allocationDir);
-      pcb.tick(); mmu.step(); pcb.tick();             // W en RUNNING
-      Process p = *pcb.registry().findByPid(2); p.state = ProcessState::NEW;
-      writeTextFile(env.cfg.executionDir + "/2_W.json", toPcbProcessingJson(p));
-      pcb.tick();
-      CHECK("RUNNING->NEW escrito en el archivo se ignora", pcb.registry().findByPid(2)->state != ProcessState::NEW); }
+    {
+        Ambiente amb("ilegal", 3);
+        amb.dejarProceso("W", 1, 8, 5);
+        GestorPcb pcb(amb.config);
+        MmuSimulada mmu(amb.config.carpetaEjecucion, amb.config.carpetaAsignacion);
+        pcb.tick();
+        mmu.paso();
+        pcb.tick();   // W queda EJECUTANDO
 
-    std::cout << "\nResultado: " << passed << " OK, " << failed << " FAIL\n";
-    fs::remove_all(T);
-    return failed == 0 ? 0 : 1;
+        // Escribimos un cambio que no esta permitido: EJECUTANDO -> NUEVO
+        Proceso p = *pcb.registro().buscar(2);
+        p.estado = Estado::NUEVO;
+        escribirArchivo(amb.config.carpetaEjecucion + "/2_W.json", crearJsonProcessing(p));
+        pcb.tick();
+        PROBAR("EJECUTANDO->NUEVO escrito en el archivo se ignora",
+               pcb.registro().buscar(2)->estado != Estado::NUEVO);
+    }
+
+    std::cout << "\nResultado: " << buenas << " OK, " << malas << " FAIL\n";
+    fs::remove_all(CARPETA_PRUEBAS);
+    return malas == 0 ? 0 : 1;
 }

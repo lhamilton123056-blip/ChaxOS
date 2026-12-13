@@ -2,59 +2,59 @@
 [OK]   lista nueva vacia, tamano 0
 [OK]   eliminar en lista vacia devuelve false sin error
 [OK]   buscar en lista vacia devuelve nullptr
-[OK]   popFront en lista vacia devuelve false
-[OK]   clear en lista vacia es seguro
+[OK]   sacarPrimero en lista vacia devuelve false
+[OK]   vaciar en lista vacia es seguro
 == Insercion y recorrido ==
 [OK]   recorrido en orden 1,2,3
-[OK]   pushFront -> 0,1,2,3
-[OK]   insertAt medio -> 0,1,9,2,3
-[OK]   insertAt indice invalido falla
+[OK]   agregarAlInicio -> 0,1,2,3
+[OK]   insertarEn medio -> 0,1,9,2,3
+[OK]   insertarEn posicion invalida falla
 [OK]   tamano 5
 == Busqueda ==
 [OK]   PID existente encontrado
 [OK]   PID inexistente -> nullptr
 == PID duplicado ==
-[OK]   pushBack duplicado rechazado
-[OK]   pushFront duplicado rechazado
-[OK]   insertAt duplicado rechazado
+[OK]   agregarAlFinal duplicado rechazado
+[OK]   agregarAlInicio duplicado rechazado
+[OK]   insertarEn duplicado rechazado
 [OK]   tamano sigue en 1
 == Eliminacion ==
 [OK]   eliminar primero
 [OK]   eliminar intermedio
 [OK]   eliminar ultimo
-[OK]   pushBack tras eliminar ultimo enlaza bien (tail)
-[OK]   eliminar elemento unico hasta vaciar
-[OK]   lista usable tras vaciarse
+[OK]   agregarAlFinal tras eliminar el ultimo enlaza bien
+[OK]   eliminar hasta vaciar
+[OK]   lista usable despues de vaciarse
 [OK]   eliminar inexistente -> false
-== popFront / clear ==
-[OK]   popFront devuelve cabeza
-[OK]   clear deja lista vacia
+== sacarPrimero / vaciar ==
+[OK]   sacarPrimero devuelve la cabeza
+[OK]   vaciar deja la lista vacia
 == Registro, PIDs y estados ==
 [OK]   primer PID es 2 (el 1 es el sistema) y PPID = 1
 [OK]   PIDs unicos y distintos
-[OK]   proceso nuevo en NEW con ticksRemaining == ticksRequired
-[OK]   NEW->READY OK
-[OK]   registro refleja READY
-[OK]   READY->RUNNING OK
-[OK]   RUNNING->READY OK (fin de quantum)
-[OK]   READY->TERMINATED invalido
-[OK]   estado no cambia tras transicion invalida
-[OK]   NEW->WAITING agrega 'Memory Pending'
-[OK]   WAITING->READY limpia la descripcion
-[OK]   NEW->RUNNING invalido
-[OK]   ZOMBIE->TERMINATED OK
-[OK]   TERMINATED es terminal
-[OK]   updateState PID inexistente -> NOT_FOUND
-[OK]   setTicksRemaining no baja de 0
-[OK]   setAssignedBlocks guarda los bloques
-[OK]   remove existente
-[OK]   PID no se reutiliza tras eliminar
-== PidQueue (cola de listos) ==
-[OK]   cola vacia: pop falla
-[OK]   FIFO: sale 5
-[OK]   remove del medio
-[OK]   remove inexistente -> false
-[OK]   push tras remove enlaza bien
-[OK]   clear
+[OK]   proceso nuevo en NUEVO con ticksRestantes == ticksRequeridos
+[OK]   NUEVO->LISTO OK
+[OK]   el registro refleja LISTO
+[OK]   LISTO->EJECUTANDO OK
+[OK]   EJECUTANDO->LISTO OK (fin de quantum)
+[OK]   LISTO->TERMINADO invalido
+[OK]   el estado no cambia tras un cambio invalido
+[OK]   NUEVO->ESPERANDO agrega 'Memory Pending'
+[OK]   ESPERANDO->LISTO limpia la descripcion
+[OK]   NUEVO->EJECUTANDO invalido
+[OK]   ZOMBIE->TERMINADO OK
+[OK]   TERMINADO es el final: ya no cambia
+[OK]   cambiarEstado con PID inexistente -> NO_EXISTE
+[OK]   ponerTicksRestantes no baja de 0
+[OK]   ponerBloques guarda los bloques
+[OK]   eliminar un proceso existente
+[OK]   el PID no se reutiliza despues de eliminar
+== ColaPids (cola de listos) ==
+[OK]   cola vacia: sacar falla
+[OK]   FIFO: sale el 5
+[OK]   quitar del medio
+[OK]   quitar inexistente -> false
+[OK]   agregar despues de quitar enlaza bien
+[OK]   vaciar
 
 Resultado: 50 OK, 0 FAIL

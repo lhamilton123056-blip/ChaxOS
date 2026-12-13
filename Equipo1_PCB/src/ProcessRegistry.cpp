@@ -1,58 +1,57 @@
 #include "ProcessRegistry.h"
 #include <iostream>
 
-int ProcessRegistry::create(const ProcessSpec& spec, int ppid) {
-    Process p;
-    p.pid = nextPid_++;
+int RegistroProcesos::crear(const DatosEntrada& datos, int ppid) {
+    Proceso p;
+    p.pid = siguientePid_;
+    ++siguientePid_;                         // el siguiente proceso tendra otro PID
     p.ppid = ppid;
-    p.name = spec.name;
-    p.priority = spec.priority;
-    p.ticksRequired = spec.ticksRequired;
-    p.ticksRemaining = spec.ticksRequired;
-    p.requiredMemoryMB = spec.requiredMemoryMB;
-    p.state = ProcessState::NEW;
-    p.statusDescription = defaultDescription(ProcessState::NEW);
-    p.quantumRemaining = 0;
-    list_.pushBack(p);  // no puede fallar: el PID es nuevo
+    p.nombre = datos.nombre;
+    p.prioridad = datos.prioridad;
+    p.ticksRequeridos = datos.ticksRequeridos;
+    p.ticksRestantes = datos.ticksRequeridos;
+    p.memoriaMB = datos.memoriaMB;
+    p.estado = Estado::NUEVO;
+    p.descripcion = descripcionDelEstado(Estado::NUEVO);
+    p.quantumRestante = 0;
+
+    lista_.agregarAlFinal(p);                // no puede fallar: el PID es nuevo
     return p.pid;
 }
 
-UpdateResult ProcessRegistry::updateState(int pid, ProcessState newState) {
-    Process* p = list_.findByPid(pid);
-    if (!p) return UpdateResult::NOT_FOUND;
-    if (!isValidTransition(p->state, newState)) return UpdateResult::INVALID_TRANSITION;
-    p->state = newState;
-    p->statusDescription = defaultDescription(newState);
-    return UpdateResult::OK;
+ResultadoCambio RegistroProcesos::cambiarEstado(int pid, Estado nuevoEstado) {
+    Proceso* p = lista_.buscarPorPid(pid);
+    if (p == nullptr) return ResultadoCambio::NO_EXISTE;
+    if (!transicionValida(p->estado, nuevoEstado)) return ResultadoCambio::CAMBIO_INVALIDO;
+
+    p->estado = nuevoEstado;
+    p->descripcion = descripcionDelEstado(nuevoEstado);
+    return ResultadoCambio::OK;
 }
 
-bool ProcessRegistry::setTicksRemaining(int pid, int remaining) {
-    Process* p = list_.findByPid(pid);
-    if (!p) return false;
-    p->ticksRemaining = remaining < 0 ? 0 : remaining;
+bool RegistroProcesos::ponerTicksRestantes(int pid, int ticks) {
+    Proceso* p = lista_.buscarPorPid(pid);
+    if (p == nullptr) return false;
+    if (ticks < 0) ticks = 0;
+    p->ticksRestantes = ticks;
     return true;
 }
 
-bool ProcessRegistry::setAssignedBlocks(int pid, const std::vector<int>& blocks) {
-    Process* p = list_.findByPid(pid);
-    if (!p) return false;
-    p->memoryAssignedBlocks = blocks;
+bool RegistroProcesos::ponerBloques(int pid, const std::vector<int>& bloques) {
+    Proceso* p = lista_.buscarPorPid(pid);
+    if (p == nullptr) return false;
+    p->bloques = bloques;
     return true;
 }
 
-std::vector<int> ProcessRegistry::pids() const {
-    std::vector<int> v;
-    list_.traverse([&v](const Process& p) { v.push_back(p.pid); });
-    return v;
-}
-
-void ProcessRegistry::print(std::ostream& os) const {
-    os << "PID  PPID  NOMBRE        TICKS(rest/req)  MEM(MB)  ESTADO\n";
-    list_.traverse([&os](const Process& p) {
-        os << p.pid << "    " << p.ppid << "     " << p.name << "    "
-           << p.ticksRemaining << "/" << p.ticksRequired << "    "
-           << p.requiredMemoryMB << "    " << stateToString(p.state);
-        if (!p.statusDescription.empty()) os << " (" << p.statusDescription << ")";
-        os << "\n";
-    });
+void RegistroProcesos::imprimir(std::ostream& salida) const {
+    salida << "PID  PPID  NOMBRE        TICKS(rest/req)  MEM(MB)  ESTADO\n";
+    for (std::size_t i = 0; i < lista_.tamano(); ++i) {
+        const Proceso* p = lista_.obtenerEn(i);
+        salida << p->pid << "    " << p->ppid << "     " << p->nombre << "    "
+               << p->ticksRestantes << "/" << p->ticksRequeridos << "    "
+               << p->memoriaMB << "    " << estadoATexto(p->estado);
+        if (!p->descripcion.empty()) salida << " (" << p->descripcion << ")";
+        salida << "\n";
+    }
 }

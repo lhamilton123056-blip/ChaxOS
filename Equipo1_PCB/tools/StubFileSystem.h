@@ -1,6 +1,8 @@
-// StubFileSystem.h - SIMULACIÓN del Sistema de Archivos, solo para probar el PCB.
-// NO es parte de este equipo. Lee el CSV del profe y, en el tick indicado (CreateTick), deja en la
-// carpeta Ejecución un PCBInput.json (status NEW) por proceso.
+// StubFileSystem.h - SISTEMA DE ARCHIVOS SIMULADO, solo para probar el PCB.
+// NO es parte de este equipo.
+//
+// Lee el CSV del profe y, cuando llega el tick indicado en la columna CreateTick, deja en la
+// carpeta Ejecucion un PCBInput.json (con status NEW) por cada proceso.
 #ifndef STUBFILESYSTEM_H
 #define STUBFILESYSTEM_H
 
@@ -11,44 +13,72 @@
 #include <vector>
 #include "MiniJson.h"
 
-class StubFileSystem {
+class SistemaArchivosSimulado {
 public:
-    StubFileSystem(const std::string& csvPath, const std::string& executionDir)
-        : dir_(executionDir) {
-        std::ifstream in(csvPath);
-        std::string line;
-        std::getline(in, line);                       // encabezado
-        while (std::getline(in, line)) {
-            if (line.empty()) continue;
-            std::vector<std::string> f;
-            std::stringstream ss(line);
-            std::string cell;
-            while (std::getline(ss, cell, ',')) f.push_back(cell);
-            if (f.size() < 7) continue;
-            // ProcessName,Priority,RequiredMemoryMB,RequiredDiskMB,TicksRequired,InstallPath,CreateTick
-            rows_.push_back({f[0], std::atoi(f[1].c_str()), std::atoi(f[2].c_str()),
-                             std::atoi(f[4].c_str()), std::atoi(f[6].c_str()), false});
+    SistemaArchivosSimulado(const std::string& rutaCsv, const std::string& carpetaEjecucion)
+        : carpeta_(carpetaEjecucion) {
+        std::ifstream archivo(rutaCsv);
+        std::string linea;
+        std::getline(archivo, linea);                 // la primera linea es el encabezado
+        while (std::getline(archivo, linea)) {
+            if (linea.empty()) continue;
+
+            // Separa la linea por comas
+            std::vector<std::string> campos;
+            std::stringstream ss(linea);
+            std::string celda;
+            while (std::getline(ss, celda, ',')) campos.push_back(celda);
+            if (campos.size() < 7) continue;
+
+            // Columnas: ProcessName,Priority,RequiredMemoryMB,RequiredDiskMB,TicksRequired,InstallPath,CreateTick
+            FilaCsv fila;
+            fila.nombre = campos[0];
+            fila.prioridad = std::atoi(campos[1].c_str());
+            fila.memoriaMB = std::atoi(campos[2].c_str());
+            fila.ticks = std::atoi(campos[4].c_str());
+            fila.tickDeCreacion = std::atoi(campos[6].c_str());
+            fila.soltado = false;
+            filas_.push_back(fila);
         }
     }
 
-    // Suelta los procesos cuyo CreateTick <= now y que aún no se han soltado.
-    void release(int now) {
-        for (Row& r : rows_) {
-            if (r.released || r.createTick > now) continue;
-            JsonWriter w;
-            w.add("name", r.name).add("requiredMemoryMB", r.memMB).add("priority", r.priority)
-             .add("ticksRequired", r.ticks).add("status", "NEW");
-            writeTextFile(dir_ + "/" + r.name + ".json", w.str());
-            r.released = true;
+    // Suelta los procesos cuyo CreateTick ya llego y que todavia no se habian soltado.
+    void soltar(int tickActual) {
+        for (std::size_t i = 0; i < filas_.size(); ++i) {
+            FilaCsv& f = filas_[i];
+            if (f.soltado || f.tickDeCreacion > tickActual) continue;
+
+            EscritorJson w;
+            w.agregar("name", f.nombre);
+            w.agregar("requiredMemoryMB", f.memoriaMB);
+            w.agregar("priority", f.prioridad);
+            w.agregar("ticksRequired", f.ticks);
+            w.agregar("status", "NEW");
+            escribirArchivo(carpeta_ + "/" + f.nombre + ".json", w.texto());
+            f.soltado = true;
         }
     }
-    bool allReleased() const { for (const Row& r : rows_) if (!r.released) return false; return true; }
-    std::size_t count() const { return rows_.size(); }
+
+    bool todosSoltados() const {
+        for (std::size_t i = 0; i < filas_.size(); ++i) {
+            if (!filas_[i].soltado) return false;
+        }
+        return true;
+    }
+
+    std::size_t cantidad() const { return filas_.size(); }
 
 private:
-    struct Row { std::string name; int priority, memMB, ticks, createTick; bool released; };
-    std::string dir_;
-    std::vector<Row> rows_;
+    struct FilaCsv {
+        std::string nombre;
+        int  prioridad;
+        int  memoriaMB;
+        int  ticks;
+        int  tickDeCreacion;
+        bool soltado;
+    };
+    std::string           carpeta_;
+    std::vector<FilaCsv>  filas_;
 };
 
 #endif

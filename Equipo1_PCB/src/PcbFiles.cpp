@@ -1,68 +1,110 @@
 #include "PcbFiles.h"
 
-bool parsePcbInput(const FlatJson& j, ProcessSpec& out, std::string& error) {
-    ProcessSpec s;
-    s.priority = 0;
+bool leerPcbInput(const JsonPlano& json, DatosEntrada& resultado, std::string& error) {
+    DatosEntrada datos;
     std::string status;
-    if (!j.getString("name", s.name) || s.name.empty()) { error = "falta \"name\""; return false; }
-    if (!j.getInt("requiredMemoryMB", s.requiredMemoryMB)) { error = "falta \"requiredMemoryMB\""; return false; }
-    if (!j.getInt("ticksRequired", s.ticksRequired)) { error = "falta \"ticksRequired\""; return false; }
-    if (!j.getString("status", status)) { error = "falta \"status\""; return false; }
-    j.getInt("priority", s.priority);   // opcional
 
-    ProcessState st;
-    if (!parseState(status, st) || st != ProcessState::NEW) {
+    // Campos obligatorios
+    if (!json.obtenerTexto("name", datos.nombre) || datos.nombre.empty()) {
+        error = "falta \"name\"";
+        return false;
+    }
+    if (!json.obtenerEntero("requiredMemoryMB", datos.memoriaMB)) {
+        error = "falta \"requiredMemoryMB\"";
+        return false;
+    }
+    if (!json.obtenerEntero("ticksRequired", datos.ticksRequeridos)) {
+        error = "falta \"ticksRequired\"";
+        return false;
+    }
+    if (!json.obtenerTexto("status", status)) {
+        error = "falta \"status\"";
+        return false;
+    }
+
+    // Campo opcional
+    json.obtenerEntero("priority", datos.prioridad);
+
+    // El PCBInput siempre debe venir con status NEW
+    Estado estado;
+    if (!textoAEstado(status, estado) || estado != Estado::NUEVO) {
         error = "\"status\" debe ser NEW (es \"" + status + "\")";
         return false;
     }
-    if (s.ticksRequired <= 0)    { error = "\"ticksRequired\" debe ser mayor que 0"; return false; }
-    if (s.requiredMemoryMB < 0)  { error = "\"requiredMemoryMB\" no puede ser negativo"; return false; }
-    out = s;
+    if (datos.ticksRequeridos <= 0) {
+        error = "\"ticksRequired\" debe ser mayor que 0";
+        return false;
+    }
+    if (datos.memoriaMB < 0) {
+        error = "\"requiredMemoryMB\" no puede ser negativo";
+        return false;
+    }
+
+    resultado = datos;
     return true;
 }
 
-std::string toPcbProcessingJson(const Process& p) {
-    JsonWriter w;
-    w.add("pid", p.pid).add("ppid", p.ppid).add("name", p.name).add("priority", p.priority)
-     .add("ticksRequired", p.ticksRequired).add("ticksRemaining", p.ticksRemaining)
-     .add("requiredMemoryMB", p.requiredMemoryMB)
-     .add("memoryAssignedBlocks", p.memoryAssignedBlocks)
-     .add("status", stateToString(p.state))
-     .add("statusDescription", p.statusDescription)
-     .add("quantumRemaining", p.quantumRemaining);
-    return w.str();
+std::string crearJsonProcessing(const Proceso& p) {
+    EscritorJson w;
+    w.agregar("pid", p.pid);
+    w.agregar("ppid", p.ppid);
+    w.agregar("name", p.nombre);
+    w.agregar("priority", p.prioridad);
+    w.agregar("ticksRequired", p.ticksRequeridos);
+    w.agregar("ticksRemaining", p.ticksRestantes);
+    w.agregar("requiredMemoryMB", p.memoriaMB);
+    w.agregar("memoryAssignedBlocks", p.bloques);
+    w.agregar("status", estadoATexto(p.estado));
+    w.agregar("statusDescription", p.descripcion);
+    w.agregar("quantumRemaining", p.quantumRestante);
+    return w.texto();
 }
 
-bool parsePcbProcessing(const FlatJson& j, Process& out, std::string& error) {
-    Process p;
-    p.ppid = kInitPid;
-    p.priority = 0;
-    p.quantumRemaining = 0;
+bool leerPcbProcessing(const JsonPlano& json, Proceso& resultado, std::string& error) {
+    Proceso p;
     std::string status;
-    if (!j.getInt("pid", p.pid))                         { error = "falta \"pid\""; return false; }
-    if (!j.getString("name", p.name))                    { error = "falta \"name\""; return false; }
-    if (!j.getInt("ticksRequired", p.ticksRequired))     { error = "falta \"ticksRequired\""; return false; }
-    if (!j.getInt("ticksRemaining", p.ticksRemaining))   { error = "falta \"ticksRemaining\""; return false; }
-    if (!j.getInt("requiredMemoryMB", p.requiredMemoryMB)) { error = "falta \"requiredMemoryMB\""; return false; }
-    if (!j.getString("status", status))                  { error = "falta \"status\""; return false; }
-    if (!parseState(status, p.state))                    { error = "status desconocido: \"" + status + "\""; return false; }
-    j.getInt("ppid", p.ppid);
-    j.getInt("priority", p.priority);
-    j.getInt("quantumRemaining", p.quantumRemaining);
-    j.getArray("memoryAssignedBlocks", p.memoryAssignedBlocks);
-    if (!j.getString("statusDescription", p.statusDescription))
-        p.statusDescription = defaultDescription(p.state);
-    out = p;
+
+    // Campos obligatorios
+    if (!json.obtenerEntero("pid", p.pid))                       { error = "falta \"pid\"";              return false; }
+    if (!json.obtenerTexto("name", p.nombre))                    { error = "falta \"name\"";             return false; }
+    if (!json.obtenerEntero("ticksRequired", p.ticksRequeridos)) { error = "falta \"ticksRequired\"";    return false; }
+    if (!json.obtenerEntero("ticksRemaining", p.ticksRestantes)) { error = "falta \"ticksRemaining\"";   return false; }
+    if (!json.obtenerEntero("requiredMemoryMB", p.memoriaMB))    { error = "falta \"requiredMemoryMB\""; return false; }
+    if (!json.obtenerTexto("status", status))                    { error = "falta \"status\"";           return false; }
+    if (!textoAEstado(status, p.estado)) {
+        error = "status desconocido: \"" + status + "\"";
+        return false;
+    }
+
+    // Campos opcionales (si no vienen, se queda el valor por defecto)
+    json.obtenerEntero("ppid", p.ppid);
+    json.obtenerEntero("priority", p.prioridad);
+    json.obtenerEntero("quantumRemaining", p.quantumRestante);
+    json.obtenerLista("memoryAssignedBlocks", p.bloques);
+    if (!json.obtenerTexto("statusDescription", p.descripcion)) {
+        p.descripcion = descripcionDelEstado(p.estado);
+    }
+
+    resultado = p;
     return true;
 }
 
-std::string toMmuInputJson(const Process& p) {
-    JsonWriter w;
-    w.add("pid", p.pid).add("ppid", p.ppid).add("name", p.name).add("priority", p.priority)
-     .add("ticksRemaining", p.ticksRemaining).add("requiredMemoryMB", p.requiredMemoryMB)
-     .add("status", stateToString(p.state));
-    return w.str();
+std::string crearJsonMmu(const Proceso& p) {
+    EscritorJson w;
+    w.agregar("pid", p.pid);
+    w.agregar("ppid", p.ppid);
+    w.agregar("name", p.nombre);
+    w.agregar("priority", p.prioridad);
+    w.agregar("ticksRemaining", p.ticksRestantes);
+    w.agregar("requiredMemoryMB", p.memoriaMB);
+    w.agregar("status", estadoATexto(p.estado));
+    return w.texto();
 }
 
-std::string executionFileName(const Process& p)  { return std::to_string(p.pid) + "_" + p.name + ".json"; }
-std::string allocationFileName(const Process& p) { return std::to_string(p.pid) + "_" + p.name + ".mmu.json"; }
+std::string nombreArchivoEjecucion(const Proceso& p) {
+    return std::to_string(p.pid) + "_" + p.nombre + ".json";
+}
+
+std::string nombreArchivoAsignacion(const Proceso& p) {
+    return std::to_string(p.pid) + "_" + p.nombre + ".mmu.json";
+}

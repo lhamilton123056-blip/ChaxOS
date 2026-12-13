@@ -1,49 +1,59 @@
-// LinkedList.h - Lista enlazada simple propia (nodos y punteros) de Process.
-// No usa std::vector/std::list. Rechaza PIDs duplicados.
+// LinkedList.h - LISTA ENLAZADA hecha a mano (con nodos y punteros) para guardar procesos.
+//
+// Una lista enlazada es una fila de "cajitas" (nodos). Cada cajita guarda un Proceso y una
+// flecha (puntero) hacia la siguiente cajita. La ultima flecha apunta a nada (nullptr).
+//
+//   inicio -> [Proceso 2 | ->] -> [Proceso 3 | ->] -> [Proceso 4 | nullptr]
+//                                                          ^ final
+//
+// No se usa std::vector ni std::list: los nodos se crean con "new" y se borran con "delete".
+// La lista NO acepta dos procesos con el mismo PID.
 #ifndef LINKEDLIST_H
 #define LINKEDLIST_H
 
 #include <cstddef>
-#include <functional>
+#include <vector>
 #include "Process.h"
 
-class LinkedList {
+class ListaEnlazada {
 public:
-    LinkedList();
-    ~LinkedList();
-    LinkedList(const LinkedList&) = delete;            // evita doble liberación
-    LinkedList& operator=(const LinkedList&) = delete;
+    ListaEnlazada();
+    ~ListaEnlazada();                                        // libera todos los nodos
+    ListaEnlazada(const ListaEnlazada&) = delete;            // no se permite copiar la lista
+    ListaEnlazada& operator=(const ListaEnlazada&) = delete; // (evitaria borrar dos veces lo mismo)
 
-    // Inserciones: devuelven false si el PID ya existe (o índice inválido).
-    bool pushBack(const Process& p);
-    bool pushFront(const Process& p);
-    bool insertAt(std::size_t index, const Process& p);  // 0..size()
+    // Agregar procesos. Devuelven false si el PID ya existe (o si la posicion no es valida).
+    bool agregarAlFinal(const Proceso& p);
+    bool agregarAlInicio(const Proceso& p);
+    bool insertarEn(std::size_t posicion, const Proceso& p);   // posicion de 0 a tamano()
 
-    // Búsqueda: nullptr si no existe. El puntero es no propietario.
-    Process*       findByPid(int pid);
-    const Process* findByPid(int pid) const;
+    // Buscar. Devuelven nullptr si no existe. El puntero solo sirve para mirar o modificar
+    // el proceso; NO se debe hacer delete sobre el.
+    Proceso*       buscarPorPid(int pid);
+    const Proceso* buscarPorPid(int pid) const;
+    Proceso*       obtenerEn(std::size_t posicion);            // nullptr si la posicion no existe
+    const Proceso* obtenerEn(std::size_t posicion) const;
 
-    // Eliminación: false si no existe (incluye lista vacía).
-    bool removeByPid(int pid);
-    bool popFront(Process& out);  // útil para colas; false si está vacía
+    // Eliminar. Devuelven false si no existe (o si la lista esta vacia).
+    bool eliminarPorPid(int pid);
+    bool sacarPrimero(Proceso& salida);   // saca el primero y lo copia en "salida"
 
-    // Recorrido en orden desde la cabeza.
-    void traverse(const std::function<void(Process&)>& fn);
-    void traverse(const std::function<void(const Process&)>& fn) const;
+    std::vector<int> pids() const;        // los PIDs en orden, de inicio a final
 
-    void        clear();
-    std::size_t size() const { return size_; }
-    bool        empty() const { return size_ == 0; }
+    void        vaciar();
+    std::size_t tamano() const { return tamano_; }
+    bool        estaVacia() const { return tamano_ == 0; }
 
 private:
-    struct Node {
-        Process data;
-        Node*   next;
-        Node(const Process& p) : data(p), next(nullptr) {}
+    // Una cajita de la lista
+    struct Nodo {
+        Proceso dato;
+        Nodo*   siguiente;
+        explicit Nodo(const Proceso& p) : dato(p), siguiente(nullptr) {}
     };
-    Node*       head_;
-    Node*       tail_;
-    std::size_t size_;
+    Nodo*       inicio_;    // primer nodo
+    Nodo*       final_;     // ultimo nodo (para agregar al final sin recorrer todo)
+    std::size_t tamano_;
 };
 
 #endif

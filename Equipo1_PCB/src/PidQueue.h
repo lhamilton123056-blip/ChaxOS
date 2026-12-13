@@ -1,33 +1,42 @@
-// PidQueue.h - Cola FIFO de PIDs hecha con nodos enlazados (cola de listos de Round Robin).
-// Guarda solo PIDs: el dueño de los Process es ProcessRegistry.
+// PidQueue.h - COLA DE LISTOS de Round Robin, hecha tambien con una lista enlazada.
+//
+// Una cola funciona como la fila de la tortilleria: el primero que llega es el primero que
+// sale (FIFO). Aqui se guardan solo PIDs (numeros). Los procesos completos viven en
+// RegistroProcesos.
+//
+//   sale por el frente <- [2] <- [3] <- [4] <- entra por el final
 #ifndef PIDQUEUE_H
 #define PIDQUEUE_H
 
 #include <cstddef>
 #include <vector>
 
-class PidQueue {
+class ColaPids {
 public:
-    PidQueue() : head_(nullptr), tail_(nullptr), size_(0) {}
-    ~PidQueue() { clear(); }
-    PidQueue(const PidQueue&) = delete;
-    PidQueue& operator=(const PidQueue&) = delete;
+    ColaPids() : frente_(nullptr), final_(nullptr), tamano_(0) {}
+    ~ColaPids() { vaciar(); }
+    ColaPids(const ColaPids&) = delete;
+    ColaPids& operator=(const ColaPids&) = delete;
 
-    void push(int pid);                 // al final
-    bool pop(int& pid);                 // del frente; false si está vacía
-    bool remove(int pid);               // quita un PID de cualquier posición; false si no está
-    bool contains(int pid) const;
-    void clear();
-    std::vector<int> snapshot() const;  // copia del contenido, solo para pruebas/depuración
+    void agregar(int pid);           // entra al final de la fila
+    bool sacar(int& pid);            // sale el del frente; false si la cola esta vacia
+    bool quitar(int pid);            // quita un PID de cualquier lugar; false si no estaba
+    bool contiene(int pid) const;
+    void vaciar();
+    std::vector<int> copia() const;  // copia del contenido (para pruebas y para imprimir)
 
-    std::size_t size() const { return size_; }
-    bool empty() const { return size_ == 0; }
+    std::size_t tamano() const { return tamano_; }
+    bool estaVacia() const { return tamano_ == 0; }
 
 private:
-    struct Node { int pid; Node* next; explicit Node(int p) : pid(p), next(nullptr) {} };
-    Node* head_;
-    Node* tail_;
-    std::size_t size_;
+    struct Nodo {
+        int   pid;
+        Nodo* siguiente;
+        explicit Nodo(int p) : pid(p), siguiente(nullptr) {}
+    };
+    Nodo*       frente_;   // el siguiente en salir
+    Nodo*       final_;    // el ultimo que entro
+    std::size_t tamano_;
 };
 
 #endif

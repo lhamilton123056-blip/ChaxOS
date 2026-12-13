@@ -1,48 +1,73 @@
 #include "PidQueue.h"
 
-void PidQueue::push(int pid) {
-    Node* n = new Node(pid);
-    if (tail_) tail_->next = n; else head_ = n;
-    tail_ = n;
-    ++size_;
+// Mete un PID al final de la fila.
+void ColaPids::agregar(int pid) {
+    Nodo* nuevo = new Nodo(pid);
+    if (final_ != nullptr) {
+        final_->siguiente = nuevo;
+    } else {
+        frente_ = nuevo;       // estaba vacia
+    }
+    final_ = nuevo;
+    ++tamano_;
 }
 
-bool PidQueue::pop(int& pid) {
-    if (!head_) return false;
-    Node* n = head_;
-    pid = n->pid;
-    head_ = n->next;
-    if (!head_) tail_ = nullptr;
-    delete n;
-    --size_;
+// Saca el PID que esta al frente y lo guarda en "pid".
+bool ColaPids::sacar(int& pid) {
+    if (frente_ == nullptr) return false;
+
+    Nodo* primero = frente_;
+    pid = primero->pid;
+    frente_ = primero->siguiente;
+    if (frente_ == nullptr) final_ = nullptr;   // se quedo vacia
+    delete primero;
+    --tamano_;
     return true;
 }
 
-bool PidQueue::remove(int pid) {
-    Node* prev = nullptr;
-    Node* cur = head_;
-    while (cur && cur->pid != pid) { prev = cur; cur = cur->next; }
-    if (!cur) return false;
-    if (prev) prev->next = cur->next; else head_ = cur->next;
-    if (cur == tail_) tail_ = prev;
-    delete cur;
-    --size_;
+// Quita un PID de cualquier lugar de la fila (por ejemplo, si el proceso se volvio ZOMBIE).
+bool ColaPids::quitar(int pid) {
+    Nodo* anterior = nullptr;
+    Nodo* actual = frente_;
+    while (actual != nullptr && actual->pid != pid) {
+        anterior = actual;
+        actual = actual->siguiente;
+    }
+    if (actual == nullptr) return false;
+
+    if (anterior != nullptr) {
+        anterior->siguiente = actual->siguiente;
+    } else {
+        frente_ = actual->siguiente;
+    }
+    if (actual == final_) final_ = anterior;
+
+    delete actual;
+    --tamano_;
     return true;
 }
 
-bool PidQueue::contains(int pid) const {
-    for (const Node* c = head_; c; c = c->next) if (c->pid == pid) return true;
+bool ColaPids::contiene(int pid) const {
+    for (const Nodo* actual = frente_; actual != nullptr; actual = actual->siguiente) {
+        if (actual->pid == pid) return true;
+    }
     return false;
 }
 
-void PidQueue::clear() {
-    while (head_) { Node* n = head_; head_ = n->next; delete n; }
-    tail_ = nullptr;
-    size_ = 0;
+void ColaPids::vaciar() {
+    while (frente_ != nullptr) {
+        Nodo* siguiente = frente_->siguiente;
+        delete frente_;
+        frente_ = siguiente;
+    }
+    final_ = nullptr;
+    tamano_ = 0;
 }
 
-std::vector<int> PidQueue::snapshot() const {
-    std::vector<int> v;
-    for (const Node* c = head_; c; c = c->next) v.push_back(c->pid);
-    return v;
+std::vector<int> ColaPids::copia() const {
+    std::vector<int> resultado;
+    for (const Nodo* actual = frente_; actual != nullptr; actual = actual->siguiente) {
+        resultado.push_back(actual->pid);
+    }
+    return resultado;
 }

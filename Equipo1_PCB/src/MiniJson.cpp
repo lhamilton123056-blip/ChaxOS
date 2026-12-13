@@ -4,186 +4,247 @@
 #include <fstream>
 #include <sstream>
 
-bool FlatJson::getString(const std::string& key, std::string& out) const {
-    auto it = strings.find(key);
-    if (it == strings.end()) return false;
-    out = it->second;
+bool JsonPlano::obtenerTexto(const std::string& clave, std::string& salida) const {
+    std::map<std::string, std::string>::const_iterator it = textos.find(clave);
+    if (it == textos.end()) return false;
+    salida = it->second;
     return true;
 }
 
-bool FlatJson::getInt(const std::string& key, int& out) const {
-    auto it = numbers.find(key);
-    if (it == numbers.end()) return false;
-    out = static_cast<int>(it->second);
+bool JsonPlano::obtenerEntero(const std::string& clave, int& salida) const {
+    std::map<std::string, long long>::const_iterator it = numeros.find(clave);
+    if (it == numeros.end()) return false;
+    salida = static_cast<int>(it->second);
     return true;
 }
 
-bool FlatJson::getArray(const std::string& key, std::vector<int>& out) const {
-    auto it = arrays.find(key);
-    if (it == arrays.end()) return false;
-    out = it->second;
+bool JsonPlano::obtenerLista(const std::string& clave, std::vector<int>& salida) const {
+    std::map<std::string, std::vector<int> >::const_iterator it = listas.find(clave);
+    if (it == listas.end()) return false;
+    salida = it->second;
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// LECTOR. Recorre el texto letra por letra con un indice "i".
+// ---------------------------------------------------------------------------
 namespace {
 
-void skipWs(const std::string& s, std::size_t& i) {
+// Salta espacios, tabuladores y saltos de linea
+void saltarEspacios(const std::string& s, std::size_t& i) {
     while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) ++i;
 }
 
-bool parseString(const std::string& s, std::size_t& i, std::string& out, std::string& err) {
-    if (i >= s.size() || s[i] != '"') { err = "se esperaba una cadena entre comillas"; return false; }
-    ++i;
-    out.clear();
+// Lee un texto entre comillas: "hola"
+bool leerTexto(const std::string& s, std::size_t& i, std::string& resultado, std::string& error) {
+    if (i >= s.size() || s[i] != '"') {
+        error = "se esperaba un texto entre comillas";
+        return false;
+    }
+    ++i;   // saltamos la comilla de apertura
+    resultado.clear();
     while (i < s.size() && s[i] != '"') {
-        if (s[i] == '\\' && i + 1 < s.size()) {
+        if (s[i] == '\\' && i + 1 < s.size()) {   // secuencias como \n o \"
             ++i;
-            switch (s[i]) {
-                case 'n': out += '\n'; break;
-                case 't': out += '\t'; break;
-                case 'r': out += '\r'; break;
-                default:  out += s[i];  break;   // \" \\ \/
-            }
+            if (s[i] == 'n')      resultado += '\n';
+            else if (s[i] == 't') resultado += '\t';
+            else if (s[i] == 'r') resultado += '\r';
+            else                  resultado += s[i];
         } else {
-            out += s[i];
+            resultado += s[i];
         }
         ++i;
     }
-    if (i >= s.size()) { err = "cadena sin cerrar"; return false; }
-    ++i;  // comilla final
+    if (i >= s.size()) {
+        error = "texto sin cerrar";
+        return false;
+    }
+    ++i;   // saltamos la comilla de cierre
     return true;
 }
 
-bool parseInteger(const std::string& s, std::size_t& i, long long& out, std::string& err) {
-    const char* start = s.c_str() + i;
-    char* end = nullptr;
-    out = std::strtoll(start, &end, 10);
-    if (end == start) { err = "se esperaba un numero entero"; return false; }
-    i += static_cast<std::size_t>(end - start);
+// Lee un numero entero: 12 o -3
+bool leerNumero(const std::string& s, std::size_t& i, long long& resultado, std::string& error) {
+    const char* inicio = s.c_str() + i;
+    char* fin = nullptr;
+    resultado = std::strtoll(inicio, &fin, 10);
+    if (fin == inicio) {
+        error = "se esperaba un numero entero";
+        return false;
+    }
+    i += static_cast<std::size_t>(fin - inicio);
     if (i < s.size() && (s[i] == '.' || s[i] == 'e' || s[i] == 'E')) {
-        err = "solo se aceptan numeros enteros";
+        error = "solo se aceptan numeros enteros";
         return false;
     }
     return true;
 }
 
+// Lee una lista de enteros: [0, 1, 2]. Ignora las comas y los puntos de "...".
+bool leerLista(const std::string& s, std::size_t& i, const std::string& clave,
+               std::vector<int>& resultado, std::string& error) {
+    ++i;   // saltamos el '['
+    resultado.clear();
+    while (true) {
+        saltarEspacios(s, i);
+        if (i >= s.size()) {
+            error = "lista sin cerrar en \"" + clave + "\"";
+            return false;
+        }
+        if (s[i] == ']') {
+            ++i;
+            return true;
+        }
+        if (s[i] == ',' || s[i] == '.') {   // separadores y los "..." de ejemplo
+            ++i;
+            continue;
+        }
+        long long n = 0;
+        if (!leerNumero(s, i, n, error)) {
+            error += " (campo \"" + clave + "\")";
+            return false;
+        }
+        resultado.push_back(static_cast<int>(n));
+    }
+}
+
 }  // namespace
 
-bool parseFlatJson(const std::string& s, FlatJson& out, std::string& error) {
-    out = FlatJson();
+bool leerJsonPlano(const std::string& s, JsonPlano& resultado, std::string& error) {
+    resultado = JsonPlano();
     std::size_t i = 0;
-    skipWs(s, i);
-    if (i >= s.size() || s[i] != '{') { error = "se esperaba '{'"; return false; }
+
+    saltarEspacios(s, i);
+    if (i >= s.size() || s[i] != '{') {
+        error = "se esperaba '{'";
+        return false;
+    }
     ++i;
-    skipWs(s, i);
-    if (i < s.size() && s[i] == '}') return true;
+    saltarEspacios(s, i);
+    if (i < s.size() && s[i] == '}') return true;   // objeto vacio: {}
 
+    // Cada vuelta del ciclo lee un campo:  "clave": valor
     while (true) {
-        skipWs(s, i);
-        std::string key;
-        if (!parseString(s, i, key, error)) return false;
-        skipWs(s, i);
-        if (i >= s.size() || s[i] != ':') { error = "se esperaba ':' despues de \"" + key + "\""; return false; }
-        ++i;
-        skipWs(s, i);
-        if (i >= s.size()) { error = "JSON incompleto"; return false; }
+        saltarEspacios(s, i);
+        std::string clave;
+        if (!leerTexto(s, i, clave, error)) return false;
 
-        if (s[i] == '"') {
-            std::string v;
-            if (!parseString(s, i, v, error)) return false;
-            out.strings[key] = v;
-        } else if (s[i] == '[') {
-            ++i;
-            std::vector<int> arr;
-            while (true) {
-                skipWs(s, i);
-                if (i >= s.size()) { error = "lista sin cerrar en \"" + key + "\""; return false; }
-                if (s[i] == ']') { ++i; break; }
-                if (s[i] == ',' || s[i] == '.') { ++i; continue; }   // separadores y "..."
-                long long n;
-                if (!parseInteger(s, i, n, error)) { error += " (campo \"" + key + "\")"; return false; }
-                arr.push_back(static_cast<int>(n));
-            }
-            out.arrays[key] = arr;
-        } else {
-            long long n;
-            if (!parseInteger(s, i, n, error)) { error += " (campo \"" + key + "\")"; return false; }
-            out.numbers[key] = n;
+        saltarEspacios(s, i);
+        if (i >= s.size() || s[i] != ':') {
+            error = "se esperaba ':' despues de \"" + clave + "\"";
+            return false;
+        }
+        ++i;
+        saltarEspacios(s, i);
+        if (i >= s.size()) {
+            error = "JSON incompleto";
+            return false;
         }
 
-        skipWs(s, i);
-        if (i >= s.size()) { error = "JSON incompleto: falta '}'"; return false; }
-        if (s[i] == ',') { ++i; continue; }
-        if (s[i] == '}') return true;
+        // El primer caracter del valor dice de que tipo es
+        if (s[i] == '"') {
+            std::string valor;
+            if (!leerTexto(s, i, valor, error)) return false;
+            resultado.textos[clave] = valor;
+        } else if (s[i] == '[') {
+            std::vector<int> lista;
+            if (!leerLista(s, i, clave, lista, error)) return false;
+            resultado.listas[clave] = lista;
+        } else {
+            long long n = 0;
+            if (!leerNumero(s, i, n, error)) {
+                error += " (campo \"" + clave + "\")";
+                return false;
+            }
+            resultado.numeros[clave] = n;
+        }
+
+        saltarEspacios(s, i);
+        if (i >= s.size()) {
+            error = "JSON incompleto: falta '}'";
+            return false;
+        }
+        if (s[i] == ',') {   // hay otro campo despues
+            ++i;
+            continue;
+        }
+        if (s[i] == '}') return true;   // termino el objeto
         error = "se esperaba ',' o '}'";
         return false;
     }
 }
 
+// ---------------------------------------------------------------------------
+// ESCRITOR
+// ---------------------------------------------------------------------------
 namespace {
-std::string quote(const std::string& v) {
+// Pone un texto entre comillas, escapando las comillas y diagonales que traiga
+std::string conComillas(const std::string& valor) {
     std::string r = "\"";
-    for (char c : v) {
-        switch (c) {
-            case '"':  r += "\\\""; break;
-            case '\\': r += "\\\\"; break;
-            case '\n': r += "\\n";  break;
-            case '\t': r += "\\t";  break;
-            case '\r': r += "\\r";  break;
-            default:   r += c;
-        }
+    for (std::size_t k = 0; k < valor.size(); ++k) {
+        char c = valor[k];
+        if (c == '"')       r += "\\\"";
+        else if (c == '\\') r += "\\\\";
+        else if (c == '\n') r += "\\n";
+        else if (c == '\t') r += "\\t";
+        else if (c == '\r') r += "\\r";
+        else                r += c;
     }
     return r + "\"";
 }
 }  // namespace
 
-JsonWriter& JsonWriter::add(const std::string& key, const std::string& value) {
-    fields_.emplace_back(key, quote(value));
+EscritorJson& EscritorJson::agregar(const std::string& clave, const std::string& valor) {
+    campos_.push_back(std::make_pair(clave, conComillas(valor)));
     return *this;
 }
 
-JsonWriter& JsonWriter::add(const std::string& key, int value) {
-    fields_.emplace_back(key, std::to_string(value));
+EscritorJson& EscritorJson::agregar(const std::string& clave, int valor) {
+    campos_.push_back(std::make_pair(clave, std::to_string(valor)));
     return *this;
 }
 
-JsonWriter& JsonWriter::add(const std::string& key, const std::vector<int>& value) {
+EscritorJson& EscritorJson::agregar(const std::string& clave, const std::vector<int>& valor) {
     std::string r = "[";
-    for (std::size_t k = 0; k < value.size(); ++k) {
-        if (k) r += ", ";
-        r += std::to_string(value[k]);
+    for (std::size_t k = 0; k < valor.size(); ++k) {
+        if (k > 0) r += ", ";
+        r += std::to_string(valor[k]);
     }
-    fields_.emplace_back(key, r + "]");
+    campos_.push_back(std::make_pair(clave, r + "]"));
     return *this;
 }
 
-std::string JsonWriter::str() const {
+std::string EscritorJson::texto() const {
     std::string r = "{\n";
-    for (std::size_t k = 0; k < fields_.size(); ++k) {
-        r += "    " + quote(fields_[k].first) + ": " + fields_[k].second;
-        r += (k + 1 < fields_.size()) ? ",\n" : "\n";
+    for (std::size_t k = 0; k < campos_.size(); ++k) {
+        r += "    " + conComillas(campos_[k].first) + ": " + campos_[k].second;
+        if (k + 1 < campos_.size()) r += ",";
+        r += "\n";
     }
     return r + "}\n";
 }
 
-bool readTextFile(const std::string& path, std::string& out) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) return false;
-    std::ostringstream ss;
-    ss << f.rdbuf();
-    out = ss.str();
+// ---------------------------------------------------------------------------
+// ARCHIVOS
+// ---------------------------------------------------------------------------
+bool leerArchivo(const std::string& ruta, std::string& contenido) {
+    std::ifstream archivo(ruta, std::ios::binary);
+    if (!archivo) return false;
+    std::ostringstream buffer;
+    buffer << archivo.rdbuf();
+    contenido = buffer.str();
     return true;
 }
 
-bool writeTextFile(const std::string& path, const std::string& content) {
-    const std::string tmp = path + ".tmp";
+bool escribirArchivo(const std::string& ruta, const std::string& contenido) {
+    const std::string temporal = ruta + ".tmp";
     {
-        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-        if (!f) return false;
-        f << content;
-        if (!f) return false;
-    }
+        std::ofstream archivo(temporal, std::ios::binary | std::ios::trunc);
+        if (!archivo) return false;
+        archivo << contenido;
+        if (!archivo) return false;
+    }   // aqui se cierra el archivo temporal
     std::error_code ec;
-    std::filesystem::rename(tmp, path, ec);
+    std::filesystem::rename(temporal, ruta, ec);   // el archivo aparece ya completo
     return !ec;
 }

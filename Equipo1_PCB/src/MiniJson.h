@@ -1,6 +1,9 @@
-// MiniJson.h - Lector/escritor mínimo de JSON "plano" (un objeto con textos, enteros y
-// listas de enteros), que es lo que usan los archivos del proyecto. Sin dependencias externas.
-// El lector tolera los "..." dentro de listas, como en el ejemplo PCBProcessing.json del profe.
+// MiniJson.h - Lector y escritor MINIMO de JSON, hecho a mano (sin librerias externas).
+//
+// Solo entiende el JSON "plano" que usan los archivos del proyecto: un objeto con textos,
+// numeros enteros y listas de enteros. Ejemplo:
+//     { "name": "chrome.app", "ticksRequired": 12, "memoryAssignedBlocks": [0, 1, 2] }
+// El lector tolera los "..." dentro de las listas, como en el PCBProcessing.json del profe.
 #ifndef MINIJSON_H
 #define MINIJSON_H
 
@@ -9,38 +12,43 @@
 #include <utility>
 #include <vector>
 
-struct FlatJson {
-    std::map<std::string, std::string>      strings;
-    std::map<std::string, long long>        numbers;
-    std::map<std::string, std::vector<int>> arrays;
+// Lo que se leyo de un JSON: tres "diccionarios" (clave -> valor), uno por tipo de dato.
+struct JsonPlano {
+    std::map<std::string, std::string>      textos;    // "name": "chrome.app"
+    std::map<std::string, long long>        numeros;   // "ticksRequired": 12
+    std::map<std::string, std::vector<int>> listas;    // "memoryAssignedBlocks": [0,1,2]
 
-    bool has(const std::string& key) const {
-        return strings.count(key) || numbers.count(key) || arrays.count(key);
+    bool tiene(const std::string& clave) const {
+        return textos.count(clave) || numeros.count(clave) || listas.count(clave);
     }
-    bool getString(const std::string& key, std::string& out) const;
-    bool getInt(const std::string& key, int& out) const;
-    bool getArray(const std::string& key, std::vector<int>& out) const;
+    // Estas tres devuelven true y llenan "salida" si la clave existe; si no, devuelven false.
+    bool obtenerTexto(const std::string& clave, std::string& salida) const;
+    bool obtenerEntero(const std::string& clave, int& salida) const;
+    bool obtenerLista(const std::string& clave, std::vector<int>& salida) const;
 };
 
-// false y mensaje en `error` si el texto no es un objeto JSON plano válido.
-bool parseFlatJson(const std::string& text, FlatJson& out, std::string& error);
+// Lee un texto JSON. Devuelve false (y explica el problema en "error") si no es valido.
+bool leerJsonPlano(const std::string& texto, JsonPlano& resultado, std::string& error);
 
-// Construye el JSON conservando el orden en que se agregan los campos.
-class JsonWriter {
+// Arma un JSON campo por campo, en el orden en que se agregan.
+//   EscritorJson w;
+//   w.agregar("pid", 2).agregar("name", "chrome.app");
+//   std::string json = w.texto();
+class EscritorJson {
 public:
-    JsonWriter& add(const std::string& key, const std::string& value);
-    JsonWriter& add(const std::string& key, const char* value) { return add(key, std::string(value)); }
-    JsonWriter& add(const std::string& key, int value);
-    JsonWriter& add(const std::string& key, const std::vector<int>& value);
-    std::string str() const;
+    EscritorJson& agregar(const std::string& clave, const std::string& valor);
+    EscritorJson& agregar(const std::string& clave, const char* valor) { return agregar(clave, std::string(valor)); }
+    EscritorJson& agregar(const std::string& clave, int valor);
+    EscritorJson& agregar(const std::string& clave, const std::vector<int>& valor);
+    std::string texto() const;
 
 private:
-    std::vector<std::pair<std::string, std::string>> fields_;  // valor ya codificado
+    std::vector<std::pair<std::string, std::string>> campos_;   // (clave, valor ya escrito)
 };
 
-// Archivos: la escritura es atómica (archivo temporal + rename) para que otro módulo
-// nunca lea un JSON a medias.
-bool readTextFile(const std::string& path, std::string& out);
-bool writeTextFile(const std::string& path, const std::string& content);
+// Archivos. La escritura es "atomica": primero se escribe un archivo temporal y luego se le
+// cambia el nombre, para que otro modulo (la MMU) nunca lea un JSON a medias.
+bool leerArchivo(const std::string& ruta, std::string& contenido);
+bool escribirArchivo(const std::string& ruta, const std::string& contenido);
 
 #endif

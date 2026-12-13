@@ -1,51 +1,51 @@
-// ProcessRegistry.h - Registro central de procesos.
-// POLÍTICA DE PROPIEDAD: el registro es el ÚNICO dueño de los Process.
-// Los demás módulos guardan PIDs (int) o punteros no propietarios obtenidos con
-// findByPid(); nunca deben hacer delete ni conservar el puntero tras remove().
+// ProcessRegistry.h - REGISTRO de procesos: aqui viven todos los procesos del PCB.
+//
+// REGLA IMPORTANTE: el registro es el unico dueno de los procesos. Los demas modulos solo
+// guardan PIDs (numeros) o punteros prestados que obtienen con buscar(). Nunca hay que
+// hacer delete sobre esos punteros ni usarlos despues de llamar a eliminar().
 #ifndef PROCESSREGISTRY_H
 #define PROCESSREGISTRY_H
 
-#include <functional>
 #include <iosfwd>
 #include <string>
 #include <vector>
 #include "LinkedList.h"
 
-enum class UpdateResult { OK, NOT_FOUND, INVALID_TRANSITION };
+// Resultado de intentar cambiar el estado de un proceso
+enum class ResultadoCambio { OK, NO_EXISTE, CAMBIO_INVALIDO };
 
-class ProcessRegistry {
+class RegistroProcesos {
 public:
-    ProcessRegistry() : nextPid_(kInitPid + 1) {}
+    RegistroProcesos() : siguientePid_(PID_SISTEMA + 1) {}
 
-    // Crea un proceso NEW con PID único autoincremental (desde 2; el 1 es el sistema).
-    // ticksRemaining = ticksRequired. Devuelve el PID.
-    int create(const ProcessSpec& spec, int ppid = kInitPid);
+    // Crea un proceso en estado NUEVO con un PID que no se repite (2, 3, 4...).
+    // ticksRestantes empieza igual a ticksRequeridos. Devuelve el PID nuevo.
+    int crear(const DatosEntrada& datos, int ppid = PID_SISTEMA);
 
-    Process*       findByPid(int pid)       { return list_.findByPid(pid); }
-    const Process* findByPid(int pid) const { return list_.findByPid(pid); }
+    Proceso*       buscar(int pid)       { return lista_.buscarPorPid(pid); }
+    const Proceso* buscar(int pid) const { return lista_.buscarPorPid(pid); }
 
-    bool remove(int pid) { return list_.removeByPid(pid); }
+    bool eliminar(int pid) { return lista_.eliminarPorPid(pid); }
 
-    // Cambia estado respetando isValidTransition(); ajusta statusDescription
-    // ("Memory Pending" en WAITING, vacía en los demás).
-    UpdateResult updateState(int pid, ProcessState newState);
+    // Cambia el estado solo si el cambio esta permitido (ver transicionValida en Process.h).
+    // Tambien actualiza la descripcion ("Memory Pending" si pasa a ESPERANDO).
+    ResultadoCambio cambiarEstado(int pid, Estado nuevoEstado);
 
-    // Actualiza ticks restantes (mínimo 0). false si no existe el pid.
-    bool setTicksRemaining(int pid, int remaining);
+    // Pone los ticks restantes (nunca menos de 0). false si el PID no existe.
+    bool ponerTicksRestantes(int pid, int ticks);
 
-    // Bloques de memoria asignados (los escribe la MMU). false si no existe el pid.
-    bool setAssignedBlocks(int pid, const std::vector<int>& blocks);
+    // Guarda los bloques de memoria asignados (los decide la MMU). false si el PID no existe.
+    bool ponerBloques(int pid, const std::vector<int>& bloques);
 
-    std::vector<int> pids() const;   // PIDs en orden de creación (útil para iterar mientras se elimina)
-    void traverse(const std::function<void(const Process&)>& fn) const { list_.traverse(fn); }
-    void print(std::ostream& os) const;
+    std::vector<int> pids() const { return lista_.pids(); }   // PIDs en orden de creacion
+    void imprimir(std::ostream& salida) const;                // tabla de procesos en pantalla
 
-    std::size_t size() const { return list_.size(); }
-    bool empty() const { return list_.empty(); }
+    std::size_t tamano() const { return lista_.tamano(); }
+    bool estaVacio() const { return lista_.estaVacia(); }
 
 private:
-    LinkedList list_;
-    int        nextPid_;
+    ListaEnlazada lista_;
+    int           siguientePid_;
 };
 
 #endif

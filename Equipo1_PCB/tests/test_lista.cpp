@@ -1,117 +1,172 @@
-// Pruebas de consola. Compilar con: make test
+// test_lista.cpp - Pruebas de la lista enlazada, el registro de procesos y la cola de listos.
+// Compilar y correr con:  make test
+//
+// Como funciona: cada PROBAR(descripcion, condicion) imprime [OK] si la condicion es verdadera
+// y [FAIL] si es falsa. Al final se imprime cuantas salieron bien y cuantas mal.
 #include <iostream>
 #include <vector>
 #include "LinkedList.h"
 #include "PidQueue.h"
 #include "ProcessRegistry.h"
 
-static int passed = 0, failed = 0;
-#define CHECK(desc, cond) do { if (cond) { ++passed; std::cout << "[OK]   " << desc << "\n"; } \
-    else { ++failed; std::cout << "[FAIL] " << desc << "\n"; } } while (0)
+static int buenas = 0;
+static int malas = 0;
 
-static Process mk(int pid) {
-    Process p;
-    p.pid = pid; p.ppid = 1; p.name = "p" + std::to_string(pid); p.priority = 1;
-    p.ticksRequired = 10; p.ticksRemaining = 10; p.requiredMemoryMB = 16;
-    p.state = ProcessState::NEW; p.quantumRemaining = 0;
+#define PROBAR(descripcion, condicion) \
+    do { \
+        if (condicion) { ++buenas; std::cout << "[OK]   " << descripcion << "\n"; } \
+        else           { ++malas;  std::cout << "[FAIL] " << descripcion << "\n"; } \
+    } while (0)
+
+typedef std::vector<int> Lista;   // atajo para escribir listas de PIDs: Lista({1,2,3})
+
+// Crea un proceso de prueba con el PID que se pida
+static Proceso crearProceso(int pid) {
+    Proceso p;
+    p.pid = pid;
+    p.ppid = 1;
+    p.nombre = "p" + std::to_string(pid);
+    p.prioridad = 1;
+    p.ticksRequeridos = 10;
+    p.ticksRestantes = 10;
+    p.memoriaMB = 16;
+    p.estado = Estado::NUEVO;
+    p.quantumRestante = 0;
     return p;
 }
-static ProcessSpec spec(const char* n, int ticks, int mb) { return ProcessSpec{n, 1, ticks, mb}; }
 
-static std::vector<int> pids(const LinkedList& l) {
-    std::vector<int> v;
-    l.traverse([&v](const Process& p) { v.push_back(p.pid); });
-    return v;
+// Crea los datos de entrada de un proceso (nombre, prioridad 1, ticks, memoria)
+static DatosEntrada datos(const char* nombre, int ticks, int mb) {
+    DatosEntrada d;
+    d.nombre = nombre;
+    d.prioridad = 1;
+    d.ticksRequeridos = ticks;
+    d.memoriaMB = mb;
+    return d;
 }
-using V = std::vector<int>;
 
 int main() {
     std::cout << "== Lista vacia ==\n";
-    { LinkedList l;
-      CHECK("lista nueva vacia, tamano 0", l.empty() && l.size() == 0);
-      CHECK("eliminar en lista vacia devuelve false sin error", !l.removeByPid(1));
-      CHECK("buscar en lista vacia devuelve nullptr", l.findByPid(1) == nullptr);
-      Process o; CHECK("popFront en lista vacia devuelve false", !l.popFront(o));
-      l.clear(); CHECK("clear en lista vacia es seguro", l.size() == 0); }
+    {
+        ListaEnlazada l;
+        PROBAR("lista nueva vacia, tamano 0", l.estaVacia() && l.tamano() == 0);
+        PROBAR("eliminar en lista vacia devuelve false sin error", !l.eliminarPorPid(1));
+        PROBAR("buscar en lista vacia devuelve nullptr", l.buscarPorPid(1) == nullptr);
+        Proceso salida;
+        PROBAR("sacarPrimero en lista vacia devuelve false", !l.sacarPrimero(salida));
+        l.vaciar();
+        PROBAR("vaciar en lista vacia es seguro", l.tamano() == 0);
+    }
 
     std::cout << "== Insercion y recorrido ==\n";
-    { LinkedList l;
-      l.pushBack(mk(1)); l.pushBack(mk(2)); l.pushBack(mk(3));
-      CHECK("recorrido en orden 1,2,3", pids(l) == V({1,2,3}));
-      l.pushFront(mk(0)); CHECK("pushFront -> 0,1,2,3", pids(l) == V({0,1,2,3}));
-      CHECK("insertAt medio -> 0,1,9,2,3", l.insertAt(2, mk(9)) && pids(l) == V({0,1,9,2,3}));
-      CHECK("insertAt indice invalido falla", !l.insertAt(99, mk(50)));
-      CHECK("tamano 5", l.size() == 5); }
+    {
+        ListaEnlazada l;
+        l.agregarAlFinal(crearProceso(1));
+        l.agregarAlFinal(crearProceso(2));
+        l.agregarAlFinal(crearProceso(3));
+        PROBAR("recorrido en orden 1,2,3", l.pids() == Lista({1, 2, 3}));
+        l.agregarAlInicio(crearProceso(0));
+        PROBAR("agregarAlInicio -> 0,1,2,3", l.pids() == Lista({0, 1, 2, 3}));
+        PROBAR("insertarEn medio -> 0,1,9,2,3", l.insertarEn(2, crearProceso(9)) && l.pids() == Lista({0, 1, 9, 2, 3}));
+        PROBAR("insertarEn posicion invalida falla", !l.insertarEn(99, crearProceso(50)));
+        PROBAR("tamano 5", l.tamano() == 5);
+    }
 
     std::cout << "== Busqueda ==\n";
-    { LinkedList l; l.pushBack(mk(1)); l.pushBack(mk(2));
-      CHECK("PID existente encontrado", l.findByPid(2) && l.findByPid(2)->name == "p2");
-      CHECK("PID inexistente -> nullptr", l.findByPid(77) == nullptr); }
+    {
+        ListaEnlazada l;
+        l.agregarAlFinal(crearProceso(1));
+        l.agregarAlFinal(crearProceso(2));
+        PROBAR("PID existente encontrado", l.buscarPorPid(2) != nullptr && l.buscarPorPid(2)->nombre == "p2");
+        PROBAR("PID inexistente -> nullptr", l.buscarPorPid(77) == nullptr);
+    }
 
     std::cout << "== PID duplicado ==\n";
-    { LinkedList l; l.pushBack(mk(1));
-      CHECK("pushBack duplicado rechazado", !l.pushBack(mk(1)));
-      CHECK("pushFront duplicado rechazado", !l.pushFront(mk(1)));
-      CHECK("insertAt duplicado rechazado", !l.insertAt(1, mk(1)));
-      CHECK("tamano sigue en 1", l.size() == 1); }
+    {
+        ListaEnlazada l;
+        l.agregarAlFinal(crearProceso(1));
+        PROBAR("agregarAlFinal duplicado rechazado", !l.agregarAlFinal(crearProceso(1)));
+        PROBAR("agregarAlInicio duplicado rechazado", !l.agregarAlInicio(crearProceso(1)));
+        PROBAR("insertarEn duplicado rechazado", !l.insertarEn(1, crearProceso(1)));
+        PROBAR("tamano sigue en 1", l.tamano() == 1);
+    }
 
     std::cout << "== Eliminacion ==\n";
-    { LinkedList l; for (int i = 1; i <= 4; ++i) l.pushBack(mk(i));
-      CHECK("eliminar primero", l.removeByPid(1) && pids(l) == V({2,3,4}));
-      CHECK("eliminar intermedio", l.removeByPid(3) && pids(l) == V({2,4}));
-      CHECK("eliminar ultimo", l.removeByPid(4) && pids(l) == V({2}));
-      CHECK("pushBack tras eliminar ultimo enlaza bien (tail)", l.pushBack(mk(5)) && pids(l) == V({2,5}));
-      CHECK("eliminar elemento unico hasta vaciar", l.removeByPid(2) && l.removeByPid(5) && l.empty());
-      CHECK("lista usable tras vaciarse", l.pushBack(mk(8)) && pids(l) == V({8}));
-      CHECK("eliminar inexistente -> false", !l.removeByPid(1234)); }
+    {
+        ListaEnlazada l;
+        for (int i = 1; i <= 4; ++i) l.agregarAlFinal(crearProceso(i));
+        PROBAR("eliminar primero", l.eliminarPorPid(1) && l.pids() == Lista({2, 3, 4}));
+        PROBAR("eliminar intermedio", l.eliminarPorPid(3) && l.pids() == Lista({2, 4}));
+        PROBAR("eliminar ultimo", l.eliminarPorPid(4) && l.pids() == Lista({2}));
+        PROBAR("agregarAlFinal tras eliminar el ultimo enlaza bien", l.agregarAlFinal(crearProceso(5)) && l.pids() == Lista({2, 5}));
+        PROBAR("eliminar hasta vaciar", l.eliminarPorPid(2) && l.eliminarPorPid(5) && l.estaVacia());
+        PROBAR("lista usable despues de vaciarse", l.agregarAlFinal(crearProceso(8)) && l.pids() == Lista({8}));
+        PROBAR("eliminar inexistente -> false", !l.eliminarPorPid(1234));
+    }
 
-    std::cout << "== popFront / clear ==\n";
-    { LinkedList l; l.pushBack(mk(1)); l.pushBack(mk(2));
-      Process o; CHECK("popFront devuelve cabeza", l.popFront(o) && o.pid == 1 && l.size() == 1);
-      l.clear(); CHECK("clear deja lista vacia", l.empty()); }
+    std::cout << "== sacarPrimero / vaciar ==\n";
+    {
+        ListaEnlazada l;
+        l.agregarAlFinal(crearProceso(1));
+        l.agregarAlFinal(crearProceso(2));
+        Proceso salida;
+        PROBAR("sacarPrimero devuelve la cabeza", l.sacarPrimero(salida) && salida.pid == 1 && l.tamano() == 1);
+        l.vaciar();
+        PROBAR("vaciar deja la lista vacia", l.estaVacia());
+    }
 
     std::cout << "== Registro, PIDs y estados ==\n";
-    { ProcessRegistry r;
-      int a = r.create(spec("A", 5, 100)), b = r.create(spec("B", 3, 200));
-      CHECK("primer PID es 2 (el 1 es el sistema) y PPID = 1", a == 2 && r.findByPid(a)->ppid == 1);
-      CHECK("PIDs unicos y distintos", a != b && r.size() == 2);
-      CHECK("proceso nuevo en NEW con ticksRemaining == ticksRequired",
-            r.findByPid(a)->state == ProcessState::NEW && r.findByPid(a)->ticksRemaining == 5);
-      CHECK("NEW->READY OK", r.updateState(a, ProcessState::READY) == UpdateResult::OK);
-      CHECK("registro refleja READY", r.findByPid(a)->state == ProcessState::READY);
-      CHECK("READY->RUNNING OK", r.updateState(a, ProcessState::RUNNING) == UpdateResult::OK);
-      CHECK("RUNNING->READY OK (fin de quantum)", r.updateState(a, ProcessState::READY) == UpdateResult::OK);
-      CHECK("READY->TERMINATED invalido", r.updateState(a, ProcessState::TERMINATED) == UpdateResult::INVALID_TRANSITION);
-      CHECK("estado no cambia tras transicion invalida", r.findByPid(a)->state == ProcessState::READY);
-      CHECK("NEW->WAITING agrega 'Memory Pending'",
-            r.updateState(b, ProcessState::WAITING) == UpdateResult::OK &&
-            r.findByPid(b)->statusDescription == "Memory Pending");
-      CHECK("WAITING->READY limpia la descripcion",
-            r.updateState(b, ProcessState::READY) == UpdateResult::OK && r.findByPid(b)->statusDescription.empty());
-      CHECK("NEW->RUNNING invalido", r.updateState(r.create(spec("N", 1, 1)), ProcessState::RUNNING) == UpdateResult::INVALID_TRANSITION);
-      CHECK("ZOMBIE->TERMINATED OK",
-            r.updateState(a, ProcessState::RUNNING) == UpdateResult::OK &&
-            r.updateState(a, ProcessState::ZOMBIE) == UpdateResult::OK &&
-            r.updateState(a, ProcessState::TERMINATED) == UpdateResult::OK);
-      CHECK("TERMINATED es terminal", r.updateState(a, ProcessState::READY) == UpdateResult::INVALID_TRANSITION);
-      CHECK("updateState PID inexistente -> NOT_FOUND", r.updateState(999, ProcessState::READY) == UpdateResult::NOT_FOUND);
-      CHECK("setTicksRemaining no baja de 0", r.setTicksRemaining(b, -4) && r.findByPid(b)->ticksRemaining == 0);
-      CHECK("setAssignedBlocks guarda los bloques", r.setAssignedBlocks(b, {0, 1, 2}) && r.findByPid(b)->memoryAssignedBlocks.size() == 3);
-      CHECK("remove existente", r.remove(a));
-      int c = r.create(spec("C", 1, 1));
-      CHECK("PID no se reutiliza tras eliminar", c != a && c != b); }
+    {
+        RegistroProcesos r;
+        int a = r.crear(datos("A", 5, 100));
+        int b = r.crear(datos("B", 3, 200));
+        PROBAR("primer PID es 2 (el 1 es el sistema) y PPID = 1", a == 2 && r.buscar(a)->ppid == 1);
+        PROBAR("PIDs unicos y distintos", a != b && r.tamano() == 2);
+        PROBAR("proceso nuevo en NUEVO con ticksRestantes == ticksRequeridos",
+               r.buscar(a)->estado == Estado::NUEVO && r.buscar(a)->ticksRestantes == 5);
+        PROBAR("NUEVO->LISTO OK", r.cambiarEstado(a, Estado::LISTO) == ResultadoCambio::OK);
+        PROBAR("el registro refleja LISTO", r.buscar(a)->estado == Estado::LISTO);
+        PROBAR("LISTO->EJECUTANDO OK", r.cambiarEstado(a, Estado::EJECUTANDO) == ResultadoCambio::OK);
+        PROBAR("EJECUTANDO->LISTO OK (fin de quantum)", r.cambiarEstado(a, Estado::LISTO) == ResultadoCambio::OK);
+        PROBAR("LISTO->TERMINADO invalido", r.cambiarEstado(a, Estado::TERMINADO) == ResultadoCambio::CAMBIO_INVALIDO);
+        PROBAR("el estado no cambia tras un cambio invalido", r.buscar(a)->estado == Estado::LISTO);
+        PROBAR("NUEVO->ESPERANDO agrega 'Memory Pending'",
+               r.cambiarEstado(b, Estado::ESPERANDO) == ResultadoCambio::OK &&
+               r.buscar(b)->descripcion == "Memory Pending");
+        PROBAR("ESPERANDO->LISTO limpia la descripcion",
+               r.cambiarEstado(b, Estado::LISTO) == ResultadoCambio::OK && r.buscar(b)->descripcion.empty());
+        int n = r.crear(datos("N", 1, 1));
+        PROBAR("NUEVO->EJECUTANDO invalido", r.cambiarEstado(n, Estado::EJECUTANDO) == ResultadoCambio::CAMBIO_INVALIDO);
+        PROBAR("ZOMBIE->TERMINADO OK",
+               r.cambiarEstado(a, Estado::EJECUTANDO) == ResultadoCambio::OK &&
+               r.cambiarEstado(a, Estado::ZOMBIE) == ResultadoCambio::OK &&
+               r.cambiarEstado(a, Estado::TERMINADO) == ResultadoCambio::OK);
+        PROBAR("TERMINADO es el final: ya no cambia", r.cambiarEstado(a, Estado::LISTO) == ResultadoCambio::CAMBIO_INVALIDO);
+        PROBAR("cambiarEstado con PID inexistente -> NO_EXISTE", r.cambiarEstado(999, Estado::LISTO) == ResultadoCambio::NO_EXISTE);
+        PROBAR("ponerTicksRestantes no baja de 0", r.ponerTicksRestantes(b, -4) && r.buscar(b)->ticksRestantes == 0);
+        PROBAR("ponerBloques guarda los bloques", r.ponerBloques(b, Lista({0, 1, 2})) && r.buscar(b)->bloques.size() == 3);
+        PROBAR("eliminar un proceso existente", r.eliminar(a));
+        int c = r.crear(datos("C", 1, 1));
+        PROBAR("el PID no se reutiliza despues de eliminar", c != a && c != b);
+    }
 
-    std::cout << "== PidQueue (cola de listos) ==\n";
-    { PidQueue q; int x;
-      CHECK("cola vacia: pop falla", !q.pop(x) && q.empty());
-      q.push(5); q.push(6); q.push(7);
-      CHECK("FIFO: sale 5", q.pop(x) && x == 5);
-      CHECK("remove del medio", q.remove(6) && q.snapshot() == V({7}));
-      CHECK("remove inexistente -> false", !q.remove(99));
-      q.push(8);
-      CHECK("push tras remove enlaza bien", q.snapshot() == V({7, 8}) && q.contains(8));
-      q.clear(); CHECK("clear", q.empty()); }
+    std::cout << "== ColaPids (cola de listos) ==\n";
+    {
+        ColaPids q;
+        int x = 0;
+        PROBAR("cola vacia: sacar falla", !q.sacar(x) && q.estaVacia());
+        q.agregar(5);
+        q.agregar(6);
+        q.agregar(7);
+        PROBAR("FIFO: sale el 5", q.sacar(x) && x == 5);
+        PROBAR("quitar del medio", q.quitar(6) && q.copia() == Lista({7}));
+        PROBAR("quitar inexistente -> false", !q.quitar(99));
+        q.agregar(8);
+        PROBAR("agregar despues de quitar enlaza bien", q.copia() == Lista({7, 8}) && q.contiene(8));
+        q.vaciar();
+        PROBAR("vaciar", q.estaVacia());
+    }
 
-    std::cout << "\nResultado: " << passed << " OK, " << failed << " FAIL\n";
-    return failed == 0 ? 0 : 1;
+    std::cout << "\nResultado: " << buenas << " OK, " << malas << " FAIL\n";
+    return malas == 0 ? 0 : 1;
 }
