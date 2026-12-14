@@ -51,6 +51,10 @@ public:
     bool accessPage(int pid, int pageNumber);
     bool isResident(int pid, int pageNumber) const;
 
+    // Consultas de solo lectura (agregadas para conectar el PCB con la MMU; no cambian el comportamiento)
+    std::vector<int> marcosDeProceso(int pid) const;   // ids de los marcos de RAM que ocupa el proceso
+    std::size_t framesLibres() const;                  // cuantos marcos de RAM estan libres
+
     // Paso 7: liberacion, consulta y visualizacion
     void liberarProceso(int pid);
     void consultarEstado() const;

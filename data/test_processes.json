@@ -1,1 +1,9 @@
-{}
+{
+  "procesos": [
+    { "nombre": "chrome.app",  "ticks": 12, "memoriaMB": 20 },
+    { "nombre": "firefox.app", "ticks": 10, "memoriaMB": 25 },
+    { "nombre": "spotify.app", "ticks": 6,  "memoriaMB": 10 },
+    { "nombre": "discord.app", "ticks": 8,  "memoriaMB": 15 }
+  ],
+  "nota": "Referencia de los procesos de prueba. El programa lee process/data/DatosEntrada.csv."
+}

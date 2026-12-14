@@ -16,13 +16,13 @@ test_linked_list: $(LIB) tests/test_linked_list.cpp
 test_process_registry: $(LIB) tests/test_process_registry.cpp
 	$(CXX) $(CXXFLAGS) $(LIB) tests/test_process_registry.cpp -o $@
 
-test_pcb: $(LIB) tests/test_pcb.cpp tools/StubMmu.h tools/StubFileSystem.h
+test_pcb: $(LIB) tests/test_pcb.cpp tools/StubMmu.h tools/StubFileSystem.h tools/MmuReal.h
 	$(CXX) $(CXXFLAGS) $(LIB) tests/test_pcb.cpp -o $@
 
-test_integracion: $(LIB) $(OTROS) ../tests/test_integration.cpp tools/StubMmu.h tools/StubFileSystem.h
+test_integracion: $(LIB) $(OTROS) ../tests/test_integration.cpp tools/StubMmu.h tools/StubFileSystem.h tools/MmuReal.h
 	$(CXX) $(CXXFLAGS) $(LIB) $(OTROS) ../tests/test_integration.cpp -o $@
 
-chaxos: $(LIB) $(OTROS) ../main.cpp tools/StubMmu.h tools/StubFileSystem.h
+chaxos: $(LIB) $(OTROS) ../main.cpp tools/StubMmu.h tools/StubFileSystem.h tools/MmuReal.h
 	$(CXX) $(CXXFLAGS) $(LIB) $(OTROS) ../main.cpp -o $@
 
 test: test_linked_list test_process_registry test_pcb

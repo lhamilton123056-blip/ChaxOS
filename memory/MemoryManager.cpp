@@ -254,3 +254,22 @@ void MemoryManager::printMemoryMap() const {
         }
     }
 }
+
+// Devuelve los ids de los marcos de RAM que ocupa un proceso (las paginas que estan en swap no cuentan).
+std::vector<int> MemoryManager::marcosDeProceso(int pid) const {
+    std::vector<int> resultado;
+    for (const auto& f : frames_) {
+        if (!f.libre && f.pid == pid) {
+            resultado.push_back(f.id);
+        }
+    }
+    return resultado;
+}
+
+std::size_t MemoryManager::framesLibres() const {
+    std::size_t libres = 0;
+    for (const auto& f : frames_) {
+        if (f.libre) ++libres;
+    }
+    return libres;
+}

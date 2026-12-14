@@ -4,7 +4,7 @@ Simulador didáctico de un sistema operativo en C++. Es una simulación académi
 
 ## Estado actual
 
-**Versión 0.1: estructura inicial.** Las carpetas y los archivos ya están creados, pero **todos los `.h` y `.cpp` están vacíos**. Cada subequipo trabaja únicamente en su carpeta y completa sus archivos.
+**Los tres módulos funcionan y están integrados.** `main.cpp` corre el flujo completo de 14 pasos del profe: el PCB (`process/`) recibe los procesos del CSV, la MMU real (`memory/MemoryManager`, conectada con `process/tools/MmuReal.h`) les da memoria o los deja en espera ("Memory Pending"), y el PCB los ejecuta con Round Robin hasta terminarlos. Los parámetros salen de `config/simulation_config.json`.
 
 ## Qué simula
 
@@ -68,15 +68,25 @@ Reglas del contrato:
 
 Cada subequipo debe nombrar una persona de contacto y anotarla en el README de su carpeta.
 
-## Compilar
+## Compilar, ejecutar y probar
+
+Se necesita `g++` con C++17 (en Windows, MinGW).
+
+**Lo más fácil en Windows:** entrar a `process\` y hacer doble clic en `compilar_y_probar.bat`. Compila todo, corre las pruebas y la simulación. Debe terminar con "Todo salió bien".
+
+**Con CMake**, desde la raíz:
 
 ```bash
 mkdir build && cd build
 cmake ..
 cmake --build .
+./test_integration     # prueba de integración (32 comprobaciones)
+./chaxos               # simulación completa (usa ../config/simulation_config.json si se corre desde la raíz)
 ```
-git add .
-Mientras `main.cpp` esté vacío, el proyecto no va a enlazar. Cada equipo puede compilar y probar su módulo por separado con los archivos de su carpeta `tests/`.
+
+**Con make**, desde `process/`: `make test`, `make test_integracion`, `make chaxos`.
+
+Pruebas por módulo: `cpu/README.md` (CPU), `memory/tests/` (memoria) y `process/README.md` (procesos).
 
 ## Plan de entregas
 

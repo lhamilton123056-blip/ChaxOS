@@ -22,14 +22,14 @@ Requiere tener `g++` disponible en el PATH (por ejemplo, mediante MinGW-w64 o MS
 Desde la raíz del repositorio:
 
 ```powershell
-.\cpuuild_cpu.bat
+.\cpu\build_cpu.bat
 ```
 
 También se puede compilar manualmente:
 
 ```powershell
 g++ -std=c++17 -Wall -Wextra -pedantic -Icpu/tests/support -I. cpu/SchedulerRR.cpp cpu/tests/test_scheduler_rr.cpp -o test_scheduler_rr.exe
-.	est_scheduler_rr.exe
+.\test_scheduler_rr.exe
 
 g++ -std=c++17 -Wall -Wextra -pedantic -Icpu/tests/support -I. cpu/SchedulerRR.cpp cpu/tests/demo_cpu.cpp -o demo_cpu.exe
 .\demo_cpu.exe 2

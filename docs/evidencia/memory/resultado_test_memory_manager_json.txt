@@ -1,0 +1,19 @@
+[ALLOC] PID 1 asignado (3 paginas, desperdicio interno: 42 bytes)
+[SWAP OUT] Pagina 0 del PID 1 movida al slot de swap 0
+[ALLOC] PID 2 asignado (2 paginas, desperdicio interno: 0 bytes)
+[SWAP OUT] Pagina 1 del PID 1 movida al slot de swap 1
+[SWAP IN] Restaurando pagina 0 del PID 1 desde slot de swap 0
+[ESTADO] RAM: 4/4 frames ocupados | Swap: 1/4 slots ocupados
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 3
+[FREE] Memoria y swap liberados para PID 1
+[FREE] Memoria y swap liberados para PID 2
+=== Mapa de RAM (First Fit) ===
+Frame 0: LIBRE
+Frame 1: LIBRE
+Frame 2: LIBRE
+Frame 3: LIBRE
+=== Area de Swap ===
+Slot 0: LIBRE
+Slot 1: LIBRE
+Slot 2: LIBRE
+Slot 3: LIBRE

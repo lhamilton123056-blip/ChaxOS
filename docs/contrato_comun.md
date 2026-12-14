@@ -88,6 +88,12 @@ Se mantienen separadas porque el PCB sigue el flujo del profe (carpetas JSON, ZO
 
 1. ¿El Round Robin lo hace el PCB (como dice el PDF, paso 8) o `cpu/SchedulerRR` (como dice la guía de CPU)? Hoy están los dos.
 2. Si se quiere un solo proceso para todos: agregar a `common/ProcessState.h` los estados `WAITING`, `ZOMBIE` y `TERMINATED`. CPU no se rompe, pero hay que avisar a todos.
-3. Que la MMU real use los mismos textos de estado (sección 4) y los mismos JSON (sección 6).
+3. Qué hace el campo `quantum` del JSON y si la memoria se llama `memoryMB` o `requiredMemoryMB` (se usó el de las muestras).
+
+## 8. MMU real (decisión tomada)
+
+El `MemoryManager` del equipo de memoria trabaja con llamadas a funciones (`allocateProcess`, `freeProcess`), no con carpetas. Para respetar el flujo del profe, `process/tools/MmuReal.h` hace de MMU: lee `Asignacion`, borra el archivo, llama a `MemoryManager`, y escribe READY (con los bloques reales) o WAITING_MEMORY ("Memory Pending") en `Ejecucion`. Además marca ZOMBIE y libera la memoria de TERMINATED/ZOMBIE. Para escribir los bloques se agregaron a `MemoryManager` dos métodos de solo lectura: `marcosDeProceso(pid)` y `framesLibres()`. No cambia nada de lo que ya hacía.
+
+**Decisión provisional:** mientras el profe no diga otra cosa, el Round Robin lo hace el PCB (paso 8 del PDF). `cpu/SchedulerRR` queda como módulo del equipo de CPU, probado por separado y también dentro de `tests/test_integration.cpp`.
 
 La prueba `tests/test_integration.cpp` muestra los tres módulos (PCB, CPU y memoria) trabajando con los mismos 4 procesos.

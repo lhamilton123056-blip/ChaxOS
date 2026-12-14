@@ -1,21 +1,25 @@
 ChaxOS - simulacion del flujo general (PCB con Round Robin)
-CSV: data/DatosEntrada.csv   quantum = 3
+CSV: ../process/data/DatosEntrada.csv
+quantum = 3, RAM = 64 MB, pagina = 4 MB, swap = 2 paginas, MMU real (MemoryManager)
 
 [tick 1] NEW pid=2 ppid=1 chrome.app (12 ticks, 20 MB) enviado a la MMU
 [tick 1] CPU ociosa (no hay procesos READY)
-    [MMU simulada] PID 2 chrome.app READY con 5 frames
+[ALLOC] PID 2 asignado (5 paginas, desperdicio interno: 0 bytes)
+    [MMU real] PID 2 chrome.app READY con 5 marcos en RAM
 [tick 2] PID 2 (chrome.app) READY: 5 bloques de memoria asignados
 [tick 2] RUNNING pid=2 chrome.app ticksRemaining=11/12 quantumRemaining=2
 [tick 3] RUNNING pid=2 chrome.app ticksRemaining=10/12 quantumRemaining=1
 [tick 4] NEW pid=3 ppid=1 firefox.app (10 ticks, 25 MB) enviado a la MMU
 [tick 4] RUNNING pid=2 chrome.app ticksRemaining=9/12 quantumRemaining=0
 [tick 4] quantum agotado: pid=2 vuelve a READY (al final de la cola)
-    [MMU simulada] PID 3 firefox.app READY con 7 frames
+[ALLOC] PID 3 asignado (7 paginas, desperdicio interno: 3145728 bytes)
+    [MMU real] PID 3 firefox.app READY con 7 marcos en RAM
 [tick 5] PID 3 (firefox.app) READY: 7 bloques de memoria asignados
 [tick 5] RUNNING pid=2 chrome.app ticksRemaining=8/12 quantumRemaining=2
 [tick 6] NEW pid=4 ppid=1 spotify.app (6 ticks, 10 MB) enviado a la MMU
 [tick 6] RUNNING pid=2 chrome.app ticksRemaining=7/12 quantumRemaining=1
-    [MMU simulada] PID 4 spotify.app READY con 3 frames
+[ALLOC] PID 4 asignado (3 paginas, desperdicio interno: 2097152 bytes)
+    [MMU real] PID 4 spotify.app READY con 3 marcos en RAM
 [tick 7] PID 4 (spotify.app) READY: 3 bloques de memoria asignados
 [tick 7] RUNNING pid=2 chrome.app ticksRemaining=6/12 quantumRemaining=0
 [tick 7] quantum agotado: pid=2 vuelve a READY (al final de la cola)
@@ -25,30 +29,45 @@ CSV: data/DatosEntrada.csv   quantum = 3
 [tick 10] quantum agotado: pid=3 vuelve a READY (al final de la cola)
 [tick 11] NEW pid=5 ppid=1 discord.app (8 ticks, 15 MB) enviado a la MMU
 [tick 11] RUNNING pid=4 spotify.app ticksRemaining=5/6 quantumRemaining=2
-    [MMU simulada] PID 5 discord.app WAITING (Memory Pending)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+    [MMU real] PID 5 discord.app WAITING (Memory Pending)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 12] PID 5 (discord.app) WAITING: Memory Pending
 [tick 12] RUNNING pid=4 spotify.app ticksRemaining=4/6 quantumRemaining=1
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 13] RUNNING pid=4 spotify.app ticksRemaining=3/6 quantumRemaining=0
 [tick 13] quantum agotado: pid=4 vuelve a READY (al final de la cola)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 14] RUNNING pid=2 chrome.app ticksRemaining=5/12 quantumRemaining=2
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 15] RUNNING pid=2 chrome.app ticksRemaining=4/12 quantumRemaining=1
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 16] RUNNING pid=2 chrome.app ticksRemaining=3/12 quantumRemaining=0
 [tick 16] quantum agotado: pid=2 vuelve a READY (al final de la cola)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 17] RUNNING pid=3 firefox.app ticksRemaining=6/10 quantumRemaining=2
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 18] RUNNING pid=3 firefox.app ticksRemaining=5/10 quantumRemaining=1
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 19] RUNNING pid=3 firefox.app ticksRemaining=4/10 quantumRemaining=0
 [tick 19] quantum agotado: pid=3 vuelve a READY (al final de la cola)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 20] RUNNING pid=4 spotify.app ticksRemaining=2/6 quantumRemaining=2
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 21] RUNNING pid=4 spotify.app ticksRemaining=1/6 quantumRemaining=1
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
 [tick 22] RUNNING pid=4 spotify.app ticksRemaining=0/6 quantumRemaining=0
 [tick 22] NOTIFICACION PID 4 (spotify.app): TERMINATED
-    [MMU simulada] PID 5 discord.app READY con 4 frames
+[FREE] Memoria y swap liberados para PID 4
+[ALLOC] PID 5 asignado (4 paginas, desperdicio interno: 1048576 bytes)
+    [MMU real] PID 5 discord.app READY con 4 marcos en RAM
 [tick 23] PID 4 (spotify.app) eliminado de Ejecucion
 [tick 23] PID 5 (discord.app) READY: 4 bloques de memoria asignados
 [tick 23] RUNNING pid=2 chrome.app ticksRemaining=2/12 quantumRemaining=2
 [tick 24] RUNNING pid=2 chrome.app ticksRemaining=1/12 quantumRemaining=1
 [tick 25] RUNNING pid=2 chrome.app ticksRemaining=0/12 quantumRemaining=0
 [tick 25] NOTIFICACION PID 2 (chrome.app): TERMINATED
+[FREE] Memoria y swap liberados para PID 2
 [tick 26] PID 2 (chrome.app) eliminado de Ejecucion
 [tick 26] RUNNING pid=3 firefox.app ticksRemaining=3/10 quantumRemaining=2
 [tick 27] RUNNING pid=3 firefox.app ticksRemaining=2/10 quantumRemaining=1
@@ -60,6 +79,7 @@ CSV: data/DatosEntrada.csv   quantum = 3
 [tick 31] quantum agotado: pid=5 vuelve a READY (al final de la cola)
 [tick 32] RUNNING pid=3 firefox.app ticksRemaining=0/10 quantumRemaining=2
 [tick 32] NOTIFICACION PID 3 (firefox.app): TERMINATED
+[FREE] Memoria y swap liberados para PID 3
 [tick 33] PID 3 (firefox.app) eliminado de Ejecucion
 [tick 33] RUNNING pid=5 discord.app ticksRemaining=4/8 quantumRemaining=2
 [tick 34] RUNNING pid=5 discord.app ticksRemaining=3/8 quantumRemaining=1
@@ -68,6 +88,7 @@ CSV: data/DatosEntrada.csv   quantum = 3
 [tick 36] RUNNING pid=5 discord.app ticksRemaining=1/8 quantumRemaining=2
 [tick 37] RUNNING pid=5 discord.app ticksRemaining=0/8 quantumRemaining=1
 [tick 37] NOTIFICACION PID 5 (discord.app): TERMINATED
+[FREE] Memoria y swap liberados para PID 5
 [tick 38] PID 5 (discord.app) eliminado de Ejecucion
 [tick 38] CPU ociosa (no hay procesos READY)
 

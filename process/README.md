@@ -6,7 +6,7 @@
 - EDGAR RODRIGO CRUZ VEGA
 
 ## Persona de contacto
--Angel Ugalde Morales (GitHub: Ugamor)
+- Angel Ugalde Moralez (GitHub: Ugamor)
 
 ## Qué hace este módulo
 
@@ -30,7 +30,7 @@ Todo el código está en español y comentado. Los nombres de los campos de los 
 | `MiniJson.h / .cpp` | Lector y escritor de JSON sencillo, sin librerías externas. Escribe de forma atómica |
 | `PcbFiles.h / .cpp` | Formatos del profe: `PCBInput.json`, `PCBProcessing.json` y `MMUInput.json` |
 | `Pcb.h / .cpp` | `GestorPcb`: el PCB con Round Robin. `tick()` hace los pasos del flujo |
-| `tools/` | **Simulaciones** del Sistema de Archivos y de la MMU, solo para probar (no son de este equipo) |
+| `tools/` | `StubFileSystem.h` y `StubMmu.h`: **simulaciones** del Sistema de Archivos y de la MMU. `MmuReal.h`: adaptador que conecta el `MemoryManager` real del equipo de memoria con las carpetas JSON |
 | `tests/` | Pruebas de la lista, del registro y del PCB, y los casos documentados en JSON |
 | `data/` | CSV de ejemplo y JSON de muestra del profe |
 | `Makefile`, `compilar_y_probar.bat` | Compilar y probar (Linux/Mac y Windows) |
@@ -49,7 +49,7 @@ Se necesita `g++` con C++17.
 make test               # pruebas de lista, registro y PCB
 make test_integracion   # PCB + CPU + memoria juntos
 make chaxos             # programa completo
-./chaxos [ruta_csv] [quantum]     # quantum por defecto: 3
+./chaxos [ruta_csv] [quantum] [simulada]   # por defecto usa la MMU REAL y lee config/simulation_config.json
 make clean
 ```
 
@@ -98,7 +98,7 @@ Archivos por proceso: `Ejecucion/<pid>_<nombre>.json` y `Asignacion/<pid>_<nombr
 | `tests/test_linked_list.cpp` | Lista vacía, insertar, `recorrer`, buscar, PID duplicado, eliminar primero/medio/último/único, `sacarPrimero`, cola de listos | 34 OK |
 | `tests/test_process_registry.cpp` | PIDs únicos, estados permitidos y no permitidos, `recorrer`, borrado | 20 OK |
 | `tests/test_pcb.cpp` | JSON de muestra del profe, entradas inválidas, flujo de 14 pasos, Round Robin, Memory Pending, ZOMBIE, cambios no permitidos | 29 OK |
-| `../tests/test_integration.cpp` | PCB + CPU (`SchedulerRR`) + memoria (`MemoryManager`) con los 4 procesos del CSV | 19 OK |
+| `../tests/test_integration.cpp` | PCB con MMU simulada, PCB con MMU real (con y sin swap suficiente), CPU (`SchedulerRR`) y memoria (`MemoryManager`) con los 4 procesos del CSV | 32 OK |
 
 Los casos están descritos en `tests/process_test_cases.json` y los resultados en `docs/evidencia/process/`.
 
@@ -106,7 +106,7 @@ Los casos están descritos en `tests/process_test_cases.json` y los resultados e
 
 - **Dos definiciones de proceso.** `common/Process.h` (la usa CPU) y `Proceso` de este módulo no son la misma. Ver `docs/contrato_comun.md`.
 - **Quién hace el Round Robin:** el PDF del profe lo pone en el PCB (paso 8); la guía del subequipo de CPU lo pone en `cpu/SchedulerRR`. Hoy existen los dos.
-- **MMU real:** `MemoryManager` todavía no lee la carpeta Asignación ni escribe en Ejecución. Mientras tanto se usa la MMU simulada de `tools/`. El texto del estado ESPERANDO debe ser el mismo en ambos lados.
+- **MMU real:** `MemoryManager` no lee carpetas por sí solo; el adaptador `tools/MmuReal.h` hace ese trabajo (pasos 6, 11, 12 y 13 del PDF) usando `MemoryManager`. Para eso se agregaron dos métodos de solo lectura a `memory/MemoryManager` (`marcosDeProceso`, `framesLibres`); el equipo de memoria debe estar enterado.
 - **Campo `quantum` en los JSON:** el diagrama del profe lo muestra en Ejecución, pero las muestras no lo traen.
 - **Nombre del campo de memoria:** el diagrama dice `memoryMB`; las muestras del profe dicen `requiredMemoryMB`. Se siguió el de las muestras.
 - Lo del Sistema de Archivos (inodos, Almacenamiento) y la MMU real **no** es de este subequipo.

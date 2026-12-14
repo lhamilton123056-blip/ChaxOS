@@ -1,0 +1,75 @@
+== 1a) PCB completo con la MMU SIMULADA ==
+[OK]   terminan los 4 procesos
+[OK]   orden de termino: spotify(4), chrome(2), firefox(3), discord(5)
+[OK]   ticks de termino: 22, 25, 32 y 37
+[OK]   discord espero por memoria ('Memory Pending')
+[OK]   al final el registro esta vacio (paso 14: todos eliminados)
+[OK]   la CPU ejecuto exactamente 36 ticks (12 + 10 + 6 + 8)
+[OK]   la MMU libero toda la memoria (16 frames libres)
+== 1b) PCB completo con la MMU REAL (MemoryManager, RAM 64 MB, swap 2 paginas) ==
+[ALLOC] PID 2 asignado (5 paginas, desperdicio interno: 0 bytes)
+[ALLOC] PID 3 asignado (7 paginas, desperdicio interno: 3145728 bytes)
+[ALLOC] PID 4 asignado (3 paginas, desperdicio interno: 2097152 bytes)
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[ERROR] Capacidad insuficiente (RAM + Swap) para PID 5
+[FREE] Memoria y swap liberados para PID 4
+[ALLOC] PID 5 asignado (4 paginas, desperdicio interno: 1048576 bytes)
+[FREE] Memoria y swap liberados para PID 2
+[FREE] Memoria y swap liberados para PID 3
+[FREE] Memoria y swap liberados para PID 5
+[OK]   terminan los 4 procesos
+[OK]   orden de termino: spotify(4), chrome(2), firefox(3), discord(5)
+[OK]   discord espera por memoria ('Memory Pending'): no cabe en RAM + swap
+[OK]   la MMU le dio a chrome 5 bloques (20 MB / paginas de 4 MB)
+[OK]   al final el registro esta vacio (paso 14: todos eliminados)
+[OK]   la CPU ejecuto exactamente 36 ticks
+[OK]   MemoryManager libero toda la memoria (16 marcos libres)
+== 1c) PCB completo con la MMU REAL y mas swap (4 paginas): discord ya cabe, con swapping ==
+[ALLOC] PID 2 asignado (5 paginas, desperdicio interno: 0 bytes)
+[ALLOC] PID 3 asignado (7 paginas, desperdicio interno: 3145728 bytes)
+[ALLOC] PID 4 asignado (3 paginas, desperdicio interno: 2097152 bytes)
+[SWAP OUT] Pagina 0 del PID 2 movida al slot de swap 0
+[SWAP OUT] Pagina 1 del PID 2 movida al slot de swap 1
+[SWAP OUT] Pagina 2 del PID 2 movida al slot de swap 2
+[ALLOC] PID 5 asignado (4 paginas, desperdicio interno: 1048576 bytes)
+[FREE] Memoria y swap liberados para PID 4
+[FREE] Memoria y swap liberados para PID 2
+[FREE] Memoria y swap liberados para PID 3
+[FREE] Memoria y swap liberados para PID 5
+[OK]   terminan los 4 procesos
+[OK]   ya no hay 'Memory Pending': el swapping da lugar a discord
+[OK]   la CPU ejecuto exactamente 36 ticks
+[OK]   MemoryManager libero toda la memoria (16 marcos libres)
+== 2) CPU: SchedulerRR con el contrato comun (common/Process.h) ==
+[OK]   los 4 procesos terminan (FINISHED, sin tiempo restante)
+[OK]   el reloj de CPU marca 36 (12 + 10 + 6 + 8)
+[OK]   cola vacia al final
+== 3) Memoria: MemoryManager (paginas de 4 MB, RAM de 64 MB, swap de 8 paginas) ==
+[ALLOC] PID 2 asignado (5 paginas, desperdicio interno: 0 bytes)
+[OK]   chrome (20 MB = 5 paginas) se asigna
+[ALLOC] PID 3 asignado (7 paginas, desperdicio interno: 3145728 bytes)
+[OK]   firefox (25 MB = 7 paginas) se asigna
+[ALLOC] PID 4 asignado (3 paginas, desperdicio interno: 2097152 bytes)
+[OK]   spotify (10 MB = 3 paginas) se asigna
+[OK]   las paginas de chrome estan en RAM
+[OK]   calcularPaginas(25 MB) = 7 (redondeo hacia arriba)
+[OK]   marcosDeProceso(chrome) devuelve 5 marcos
+[OK]   quedan 1 marco libre de 16 (5 + 7 + 3 = 15 usados)
+[FREE] Memoria y swap liberados para PID 2
+[OK]   tras liberar chrome, sus paginas ya no estan en RAM
+[OK]   tras liberar chrome, marcosDeProceso queda vacio y hay 6 marcos libres
+[ALLOC] PID 5 asignado (4 paginas, desperdicio interno: 1048576 bytes)
+[OK]   discord (15 MB = 4 paginas) se asigna
+[OK]   las paginas de discord estan en RAM
+
+Resultado: 32 OK, 0 FAIL

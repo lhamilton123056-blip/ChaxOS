@@ -1,1 +1,6 @@
-{}
+{
+    "quantum": 3,
+    "ramMB": 64,
+    "paginaMB": 4,
+    "swapPaginas": 2
+}

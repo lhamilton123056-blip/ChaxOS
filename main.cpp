@@ -3,12 +3,18 @@
 // Corre la simulacion del "Flujo General de Proyecto" del profe:
 //   Sistema de Archivos -> carpeta Ejecucion -> PCB (Round Robin) <-> MMU (carpeta Asignacion)
 //
-// - El PCB es el modulo real de process/ (lista enlazada, registro de procesos y Round Robin).
-// - El Sistema de Archivos y la MMU son SIMULADOS (process/tools/), porque la MMU real del
-//   equipo de memoria todavia no lee ni escribe los JSON de las carpetas Ejecucion y Asignacion.
+// - PCB (process/): lista enlazada, registro de procesos y Round Robin. Es el modulo real.
+// - MMU: por defecto es la REAL (process/tools/MmuReal.h), que reparte la memoria con el
+//   MemoryManager del equipo de memoria (paginacion, First Fit y swapping FIFO).
+//   Con la opcion "simulada" se usa en su lugar una MMU de juguete (process/tools/StubMmu.h).
+// - Sistema de Archivos: SIMULADO (process/tools/StubFileSystem.h): lee el CSV del profe y
+//   deja los archivos PCBInput.json en la carpeta Ejecucion.
 //
-// Uso:  chaxos [ruta_csv] [quantum]
-// Por defecto usa process/data/DatosEntrada.csv y quantum 3.
+// Uso:  chaxos [ruta_csv] [quantum] [simulada]
+//   ruta_csv : por defecto process/data/DatosEntrada.csv
+//   quantum  : por defecto el de config/simulation_config.json (y si no existe, 3)
+//   simulada : usa la MMU simulada en vez de la real
+// Los parametros (quantum, RAM, pagina y swap) se leen de config/simulation_config.json.
 // Los archivos de la simulacion se crean en la carpeta "sim" (se borra y se crea cada vez).
 #include <cstdlib>
 #include <filesystem>
@@ -17,25 +23,50 @@
 #include "Pcb.h"
 #include "StubFileSystem.h"
 #include "StubMmu.h"
+#include "MmuReal.h"
 
-// Dice si se puede abrir un archivo
-static bool existeArchivo(const std::string& ruta) {
-    std::ifstream archivo(ruta);
-    return archivo.good();
+// Parametros de la simulacion (los valores de aqui son los de respaldo)
+struct Parametros {
+    int quantum = 3;       // ticks seguidos de CPU por turno
+    int ramMB = 64;        // memoria RAM total
+    int paginaMB = 4;      // tamano de pagina (y de marco)
+    int swapPaginas = 2;   // paginas que caben en el area de swap
+};
+
+// Devuelve la primera ruta que exista (o la ultima si ninguna existe)
+static std::string primeraQueExista(const std::string& a, const std::string& b, const std::string& c) {
+    std::ifstream archivoA(a);
+    if (archivoA.good()) return a;
+    std::ifstream archivoB(b);
+    return archivoB.good() ? b : c;
+}
+
+// Lee config/simulation_config.json. Si no existe o esta incompleto, quedan los valores de respaldo.
+static void leerConfiguracion(Parametros& parametros) {
+    const std::string ruta = primeraQueExista("config/simulation_config.json",
+                                              "../config/simulation_config.json",
+                                              "../../config/simulation_config.json");
+    std::string texto, error;
+    JsonPlano json;
+    if (!leerArchivo(ruta, texto) || !leerJsonPlano(texto, json, error)) return;
+    json.obtenerEntero("quantum", parametros.quantum);
+    json.obtenerEntero("ramMB", parametros.ramMB);
+    json.obtenerEntero("paginaMB", parametros.paginaMB);
+    json.obtenerEntero("swapPaginas", parametros.swapPaginas);
 }
 
 int main(int argc, char** argv) {
-    // 1) Datos de entrada: el CSV y el quantum
-    std::string rutaCsv;
-    if (argc > 1) {
-        rutaCsv = argv[1];
-    } else if (existeArchivo("process/data/DatosEntrada.csv")) {
-        rutaCsv = "process/data/DatosEntrada.csv";   // si se corre desde la raiz del repositorio
-    } else {
-        rutaCsv = "data/DatosEntrada.csv";           // si se corre desde la carpeta process/
-    }
-    int quantum = 3;
-    if (argc > 2) quantum = std::atoi(argv[2]);
+    // 1) Parametros: archivo de configuracion y argumentos
+    Parametros parametros;
+    leerConfiguracion(parametros);
+
+    std::string rutaCsv = primeraQueExista("process/data/DatosEntrada.csv", "data/DatosEntrada.csv",
+                                           "../process/data/DatosEntrada.csv");
+    bool usarSimulada = false;
+    if (argc > 1) rutaCsv = argv[1];
+    if (argc > 2) parametros.quantum = std::atoi(argv[2]);
+    if (argc > 3 && std::string(argv[3]) == "simulada") usarSimulada = true;
+    if (parametros.paginaMB < 1) parametros.paginaMB = 1;
 
     // 2) Carpetas de la simulacion
     const std::string raiz = "sim";
@@ -44,13 +75,21 @@ int main(int argc, char** argv) {
     ConfigPcb config;
     config.carpetaEjecucion = raiz + "/Ejecucion";
     config.carpetaAsignacion = raiz + "/Asignacion";
-    config.quantum = quantum;
+    config.quantum = parametros.quantum;
     config.bitacora = &std::cout;   // que el PCB escriba en pantalla lo que va haciendo
 
-    // 3) Los tres modulos del flujo
+    // 3) Los modulos del flujo
     GestorPcb pcb(config);
     SistemaArchivosSimulado sistemaArchivos(rutaCsv, config.carpetaEjecucion);
-    MmuSimulada mmu(config.carpetaEjecucion, config.carpetaAsignacion, 64, 4, &std::cout);
+
+    const std::size_t MB = 1024 * 1024;
+    MemoryConfig memoriaConfig;
+    memoriaConfig.ramBytes = static_cast<std::size_t>(parametros.ramMB) * MB;
+    memoriaConfig.pageSize = static_cast<std::size_t>(parametros.paginaMB) * MB;
+    memoriaConfig.swapCapacity = static_cast<std::size_t>(parametros.swapPaginas);
+    MmuReal mmuReal(config.carpetaEjecucion, config.carpetaAsignacion, memoriaConfig, &std::cout);
+    MmuSimulada mmuSimulada(config.carpetaEjecucion, config.carpetaAsignacion,
+                            parametros.ramMB, parametros.paginaMB, &std::cout);
 
     if (sistemaArchivos.cantidad() == 0) {
         std::cerr << "No se pudo leer " << rutaCsv << "\n";
@@ -58,13 +97,17 @@ int main(int argc, char** argv) {
     }
 
     std::cout << "ChaxOS - simulacion del flujo general (PCB con Round Robin)\n";
-    std::cout << "CSV: " << rutaCsv << "   quantum = " << quantum << "\n\n";
+    std::cout << "CSV: " << rutaCsv << "\n";
+    std::cout << "quantum = " << parametros.quantum << ", RAM = " << parametros.ramMB
+              << " MB, pagina = " << parametros.paginaMB << " MB, swap = " << parametros.swapPaginas
+              << " paginas, MMU " << (usarSimulada ? "simulada" : "real (MemoryManager)") << "\n\n";
 
     // 4) Cada vuelta es un tick. El limite de 500 vueltas evita que se cicle por error.
     for (int vuelta = 0; vuelta < 500; ++vuelta) {
         sistemaArchivos.soltar(pcb.tickActual());   // el Sistema de Archivos deja los NEW segun CreateTick
         pcb.tick();                                 // trabaja el PCB
-        mmu.paso();                                 // trabaja la MMU
+        if (usarSimulada) mmuSimulada.paso();       // trabaja la MMU
+        else              mmuReal.paso();
         if (sistemaArchivos.todosSoltados() && pcb.registro().estaVacio()) break;
     }
 
