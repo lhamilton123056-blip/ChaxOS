@@ -1,0 +1,19 @@
+{
+   "pid": 2,
+   
+   "ppid": 1,
+
+   "name": "chrome.app",
+
+   "priority": 3,
+   
+   "ticksRequired": 12,
+
+   "ticksRemaining": 12,
+
+   "requiredMemoryMB": 20,
+   
+   "memoryAssignedBlocks": [0,1,2,...],
+
+   "status": "WAITING_MEMORY"
+}

@@ -12,3 +12,9 @@ test_pcb
 ejemplo
 sim/
 test_tmp/
+test_linked_list
+test_process_registry
+test_integracion
+test_integration
+chaxos
+test_tmp_integracion/

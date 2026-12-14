@@ -1,4 +1,5 @@
-Round Robin, quantum = 3
+ChaxOS - simulacion del flujo general (PCB con Round Robin)
+CSV: data/DatosEntrada.csv   quantum = 3
 
 [tick 1] NEW pid=2 ppid=1 chrome.app (12 ticks, 20 MB) enviado a la MMU
 [tick 1] CPU ociosa (no hay procesos READY)

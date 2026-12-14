@@ -10,6 +10,10 @@
 [OK]   insertarEn medio -> 0,1,9,2,3
 [OK]   insertarEn posicion invalida falla
 [OK]   tamano 5
+== recorrer (traverse) ==
+[OK]   recorrer en lista vacia no hace nada ni falla
+[OK]   recorrer visita todos los procesos en orden
+[OK]   recorrer puede modificar cada proceso
 == Busqueda ==
 [OK]   PID existente encontrado
 [OK]   PID inexistente -> nullptr
@@ -29,26 +33,6 @@
 == sacarPrimero / vaciar ==
 [OK]   sacarPrimero devuelve la cabeza
 [OK]   vaciar deja la lista vacia
-== Registro, PIDs y estados ==
-[OK]   primer PID es 2 (el 1 es el sistema) y PPID = 1
-[OK]   PIDs unicos y distintos
-[OK]   proceso nuevo en NUEVO con ticksRestantes == ticksRequeridos
-[OK]   NUEVO->LISTO OK
-[OK]   el registro refleja LISTO
-[OK]   LISTO->EJECUTANDO OK
-[OK]   EJECUTANDO->LISTO OK (fin de quantum)
-[OK]   LISTO->TERMINADO invalido
-[OK]   el estado no cambia tras un cambio invalido
-[OK]   NUEVO->ESPERANDO agrega 'Memory Pending'
-[OK]   ESPERANDO->LISTO limpia la descripcion
-[OK]   NUEVO->EJECUTANDO invalido
-[OK]   ZOMBIE->TERMINADO OK
-[OK]   TERMINADO es el final: ya no cambia
-[OK]   cambiarEstado con PID inexistente -> NO_EXISTE
-[OK]   ponerTicksRestantes no baja de 0
-[OK]   ponerBloques guarda los bloques
-[OK]   eliminar un proceso existente
-[OK]   el PID no se reutiliza despues de eliminar
 == ColaPids (cola de listos) ==
 [OK]   cola vacia: sacar falla
 [OK]   FIFO: sale el 5
@@ -57,4 +41,4 @@
 [OK]   agregar despues de quitar enlaza bien
 [OK]   vaciar
 
-Resultado: 50 OK, 0 FAIL
+Resultado: 34 OK, 0 FAIL

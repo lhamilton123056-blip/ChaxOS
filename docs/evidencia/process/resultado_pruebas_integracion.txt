@@ -1,0 +1,29 @@
+== 1) PCB completo: Sistema de Archivos -> PCB -> MMU (simuladas) ==
+[OK]   el CSV trae 4 procesos
+[OK]   terminan los 4 procesos
+[OK]   orden de termino: spotify(4), chrome(2), firefox(3), discord(5)
+[OK]   ticks de termino: 22, 25, 32 y 37
+[OK]   discord espero por memoria ('Memory Pending')
+[OK]   al final el registro esta vacio (paso 14: todos eliminados)
+[OK]   la CPU ejecuto exactamente 36 ticks (12 + 10 + 6 + 8)
+[OK]   la MMU libero toda la memoria (16 frames libres)
+== 2) CPU: SchedulerRR con el contrato comun (common/Process.h) ==
+[OK]   los 4 procesos terminan (FINISHED, sin tiempo restante)
+[OK]   el reloj de CPU marca 36 (12 + 10 + 6 + 8)
+[OK]   cola vacia al final
+== 3) Memoria: MemoryManager (paginas de 4 MB, RAM de 64 MB, swap de 8 paginas) ==
+[ALLOC] PID 2 asignado (5 paginas, desperdicio interno: 0 bytes)
+[OK]   chrome (20 MB = 5 paginas) se asigna
+[ALLOC] PID 3 asignado (7 paginas, desperdicio interno: 3145728 bytes)
+[OK]   firefox (25 MB = 7 paginas) se asigna
+[ALLOC] PID 4 asignado (3 paginas, desperdicio interno: 2097152 bytes)
+[OK]   spotify (10 MB = 3 paginas) se asigna
+[OK]   las paginas de chrome estan en RAM
+[OK]   calcularPaginas(25 MB) = 7 (redondeo hacia arriba)
+[FREE] Memoria y swap liberados para PID 2
+[OK]   tras liberar chrome, sus paginas ya no estan en RAM
+[ALLOC] PID 5 asignado (4 paginas, desperdicio interno: 1048576 bytes)
+[OK]   discord (15 MB = 4 paginas) se asigna
+[OK]   las paginas de discord estan en RAM
+
+Resultado: 19 OK, 0 FAIL

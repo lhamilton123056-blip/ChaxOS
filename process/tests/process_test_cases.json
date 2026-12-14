@@ -1,1 +1,103 @@
-{}
+{
+  "modulo": "process",
+  "descripcion": "Casos de prueba de la lista enlazada, el registro de procesos y el PCB. Los resultados esperados se verifican en test_linked_list.cpp, test_process_registry.cpp y test_pcb.cpp; la integracion con CPU y memoria, en tests/test_integration.cpp.",
+  "casos": [
+    {
+      "id": 1,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "Insertar varios procesos y recorrerlos en orden",
+      "entrada": "agregarAlFinal(1), agregarAlFinal(2), agregarAlFinal(3), agregarAlInicio(0), insertarEn(2, 9)",
+      "esperado": "orden 0, 1, 9, 2, 3"
+    },
+    {
+      "id": 2,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "Buscar un PID existente y uno inexistente",
+      "esperado": "el existente se encuentra; el inexistente devuelve nullptr"
+    },
+    {
+      "id": 3,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "Eliminar primero, intermedio, ultimo y unico",
+      "entrada": "lista 1,2,3,4",
+      "esperado": "tras eliminar 1: 2,3,4. Tras eliminar 3: 2,4. Tras eliminar 4: 2. Se puede seguir agregando"
+    },
+    {
+      "id": 4,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "Eliminar en lista vacia",
+      "esperado": "devuelve false, sin error"
+    },
+    {
+      "id": 5,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "PID repetido",
+      "esperado": "agregarAlFinal, agregarAlInicio e insertarEn lo rechazan; el tamano no cambia"
+    },
+    {
+      "id": 6,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "recorrer (traverse)",
+      "esperado": "visita todos en orden; en lista vacia no hace nada; puede modificar cada proceso"
+    },
+    {
+      "id": 7,
+      "archivo": "test_linked_list.cpp",
+      "nombre": "Cola de listos (ColaPids)",
+      "entrada": "agregar 5, 6, 7; sacar; quitar 6; agregar 8",
+      "esperado": "sale primero el 5 (FIFO); quitar del medio enlaza bien; quedan 7, 8"
+    },
+    {
+      "id": 8,
+      "archivo": "test_process_registry.cpp",
+      "nombre": "PID unico, desde 2, con PPID 1, sin reutilizarse",
+      "esperado": "primer PID = 2; PIDs distintos; despues de eliminar un proceso, su PID no se vuelve a usar"
+    },
+    {
+      "id": 9,
+      "archivo": "test_process_registry.cpp",
+      "nombre": "Cambiar estados y comprobar que el registro refleja el cambio",
+      "esperado": "NUEVO->LISTO->EJECUTANDO->LISTO OK; LISTO->TERMINADO, NUEVO->EJECUTANDO y TERMINADO->LISTO se rechazan; NUEVO->ESPERANDO agrega 'Memory Pending'"
+    },
+    {
+      "id": 10,
+      "archivo": "test_pcb.cpp",
+      "nombre": "Archivos de muestra del profe",
+      "esperado": "PCBInput.json, PCBProcessing.json (con '...') y MMUInput.json se leen y se escriben con los campos del profe"
+    },
+    {
+      "id": 11,
+      "archivo": "test_pcb.cpp",
+      "nombre": "Round Robin con quantum 2 (A=3 ticks, B=3 ticks, prioridades distintas)",
+      "quantum": 2,
+      "esperado": "orden de CPU A A B B A B, sin mirar la prioridad; dos notificaciones con PID y nombre; ambos eliminados"
+    },
+    {
+      "id": 12,
+      "archivo": "test_pcb.cpp",
+      "nombre": "Memoria insuficiente",
+      "esperado": "el segundo proceso queda ESPERANDO con 'Memory Pending', no entra a la cola de listos y corre cuando el primero termina"
+    },
+    {
+      "id": 13,
+      "archivo": "test_pcb.cpp",
+      "nombre": "ZOMBIE marcado por la MMU",
+      "esperado": "el PCB lo recoge (TERMINADO), notifica y lo elimina al tick siguiente"
+    },
+    {
+      "id": 14,
+      "archivo": "test_pcb.cpp",
+      "nombre": "Entradas invalidas y cambios no permitidos",
+      "esperado": "JSON roto, ticksRequired 0, status distinto de NEW y campo faltante se rechazan; el archivo roto se renombra a .error; un cambio EJECUTANDO->NUEVO escrito por la MMU se ignora"
+    },
+    {
+      "id": 15,
+      "archivo": "../../tests/test_integration.cpp",
+      "nombre": "Los 4 procesos del CSV con quantum 3",
+      "quantum": 3,
+      "orden_termino": [4, 2, 3, 5],
+      "tick_termino": [22, 25, 32, 37],
+      "esperado": "discord espera por memoria; la CPU ejecuta 36 ticks (12+10+6+8); PCB, CPU y memoria terminan sin errores"
+    }
+  ]
+}
