@@ -106,6 +106,12 @@ int main(int argc, char** argv) {
     for (int vuelta = 0; vuelta < 500; ++vuelta) {
         sistemaArchivos.soltar(pcb.tickActual());   // el Sistema de Archivos deja los NEW segun CreateTick
         pcb.tick();                                 // trabaja el PCB
+        const std::string copia = "sim/copias/tick_" + std::to_string(pcb.tickActual());
+
+        //se guardan los archivos
+        std::filesystem::create_directories(copia);
+        std::filesystem::copy(config.carpetaEjecucion, copia + "/Ejecucion");
+        std::filesystem::copy(config.carpetaAsignacion, copia + "/Asignacion");
         if (usarSimulada) mmuSimulada.paso();       // trabaja la MMU
         else              mmuReal.paso();
         if (sistemaArchivos.todosSoltados() && pcb.registro().estaVacio()) break;
